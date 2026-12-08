@@ -1,0 +1,444 @@
+@layer components {
+  .panel {
+    position: relative;
+    flex: 1 1 auto;
+    min-width: 0;
+    height: var(--destinations-height);
+    display: flex;
+    align-items: stretch;
+  }
+
+  .frameSvg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    overflow: visible;
+  }
+
+  .panelFill {
+    fill: rgba(9, 11, 14, 0.84);
+  }
+
+  .panelBorder {
+    fill: none;
+    stroke: rgba(255, 255, 255, 0.22);
+    stroke-width: 1;
+  }
+
+  .cornerHighlight {
+    stroke: rgba(255, 255, 255, 0.62);
+    stroke-width: 1.5;
+  }
+
+  .bottomAccent {
+    stroke: rgba(255, 255, 255, 0.34);
+    stroke-width: 1.25;
+  }
+
+  .inner {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    height: 100%;
+    display: grid;
+    grid-template-columns: clamp(10.5rem, 16vw, 14.5rem) minmax(0, 1fr);
+    align-items: stretch;
+    gap: clamp(0.65rem, 1.3vw, 1.35rem);
+    padding: clamp(0.95rem, 2vh, 1.45rem) clamp(1.4rem, 2.2vw, 2.4rem)
+      clamp(0.8rem, 1.5vh, 1.15rem) clamp(1.25rem, 2vw, 2.1rem);
+  }
+
+  /* Columna de texto izquierda */
+  .infoCol {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding-top: clamp(0.25rem, 0.6vh, 0.55rem);
+    min-width: 0;
+  }
+
+  .eyebrow {
+    font-family: var(--font-ui);
+    font-size: var(--fs-hud-xs);
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    color: var(--color-red-bright);
+    margin-bottom: 2px;
+  }
+
+  .title {
+    display: flex;
+    flex-direction: column;
+    font-family: var(--font-ui);
+    font-size: var(--fs-panel-title);
+    font-weight: 700;
+    line-height: 1.08;
+    letter-spacing: 0.06em;
+    color: var(--color-text-primary);
+    text-transform: uppercase;
+  }
+
+  .titleLine {
+    display: inline-flex;
+    flex-wrap: nowrap;
+    align-items: baseline;
+  }
+
+  .titleCharCell {
+    position: relative;
+    display: inline-block;
+  }
+
+  .titleCharGhost {
+    visibility: hidden;
+    display: inline-block;
+  }
+
+  .titleCharLive {
+    position: absolute;
+    inset: 0;
+    display: inline-flex;
+    align-items: baseline;
+    justify-content: center;
+  }
+
+  .titleSpace {
+    display: inline-block;
+    width: 0.3em;
+  }
+
+  .descriptionWrap {
+    display: grid;
+    margin-block: clamp(0.25rem, 0.7vh, 0.55rem);
+    width: 100%;
+  }
+
+  .descriptionGhost,
+  .descriptionLive {
+    grid-area: 1 / 1;
+    font-family: var(--font-mono);
+    font-size: var(--fs-panel-body);
+    line-height: 1.45;
+    color: var(--color-text-muted);
+  }
+
+  .descriptionGhost {
+    visibility: hidden;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  .caret {
+    display: inline-block;
+    width: 0.45em;
+    height: 1em;
+    margin-left: 2px;
+    vertical-align: -0.14em;
+    background-color: var(--color-red-bright);
+    box-shadow: 0 0 6px var(--color-red-glow-intense);
+    opacity: 0;
+  }
+
+  .viewMapBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-family: var(--font-ui);
+    font-size: var(--fs-hud-xs);
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    color: var(--color-red-bright);
+    transition:
+      color var(--dur-micro) var(--ease-hud),
+      text-shadow var(--dur-micro) var(--ease-hud);
+  }
+
+  .viewMapBtn svg {
+    width: 14px;
+    height: 9px;
+    transition: transform var(--dur-micro) var(--ease-hud);
+  }
+
+  .viewMapBtn:hover {
+    color: #ff5661;
+    text-shadow: 0 0 10px var(--color-red-glow);
+  }
+
+  .viewMapBtn:hover svg {
+    transform: translateX(4px);
+  }
+
+  /* Pista de 4 tarjetas paralelogramo con curvaturas reales */
+  .cardsTrack {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--card-gap);
+    align-items: stretch;
+    padding: clamp(0.35rem, 0.7vh, 0.65rem) clamp(0.6rem, 1.1vw, 1.2rem)
+      clamp(0.15rem, 0.4vh, 0.35rem) clamp(0.75rem, 1.4vw, 1.5rem);
+    min-width: 0;
+  }
+
+  .cardSlot {
+    display: flex;
+    min-width: 0;
+    height: 100%;
+  }
+
+  .card {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: flex-end;
+    overflow: hidden;
+    transform: skewX(var(--card-skew));
+    border-radius: var(--card-radius);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    background-color: #101216;
+    text-align: left;
+    transition:
+      border-color 180ms var(--ease-hud),
+      box-shadow 220ms var(--ease-hud),
+      transform var(--dur-hover) var(--ease-hud);
+  }
+
+  /* Curvaturas diferenciadas según el mockup */
+  .cardFirst {
+    border-top-left-radius: var(--card-radius-outer);
+    border-bottom-left-radius: clamp(4px, 0.45vw, 7px);
+  }
+
+  .cardLast {
+    border-bottom-right-radius: var(--card-radius-outer);
+    border-top-right-radius: clamp(6px, 0.65vw, 10px);
+  }
+
+  /* Hover: borde rojo láser fijo + parpadeo rápido de sintonización de canal de TV en el contenido */
+  .card:hover,
+  .card:focus-visible {
+    border-color: var(--color-red-bright);
+    box-shadow:
+      0 0 10px rgba(255, 39, 54, 0.7),
+      0 0 22px rgba(235, 28, 38, 0.42),
+      inset 0 0 18px rgba(255, 39, 54, 0.22);
+    transform: skewX(var(--card-skew)) translateY(-2px);
+  }
+
+  .cardMedia {
+    position: absolute;
+    inset: -14% -28%;
+    transform: skewX(var(--card-unskew));
+    overflow: hidden;
+  }
+
+  .cardImage {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    filter: saturate(0.88) contrast(1.08) brightness(0.9);
+    transform: scale(1.04);
+    transition:
+      transform 460ms var(--ease-hud),
+      filter 360ms var(--ease-hud);
+  }
+
+  .cardScanNoise {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0;
+    background-image: repeating-linear-gradient(
+      to bottom,
+      rgba(255, 255, 255, 0.22) 0px,
+      rgba(255, 255, 255, 0.22) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+    mix-blend-mode: overlay;
+  }
+
+  .card:hover .cardImage,
+  .card:focus-visible .cardImage {
+    filter: saturate(1.1) contrast(1.16) brightness(1.04);
+    transform: scale(1.1);
+    animation: tvCardHoverTune 260ms steps(1, end) 1;
+  }
+
+  .card:hover .cardScanNoise,
+  .card:focus-visible .cardScanNoise {
+    animation: tvCardNoiseFlash 280ms steps(1, end) 1;
+  }
+
+  @keyframes tvCardHoverTune {
+    0% {
+      opacity: 0.28;
+      filter: brightness(2.3) contrast(1.9) saturate(0.4);
+      transform: scale(1.12) translateX(-5px);
+    }
+    20% {
+      opacity: 0.96;
+      filter: brightness(1.6) contrast(1.5);
+      transform: scale(1.08) translateX(4px);
+    }
+    40% {
+      opacity: 0.2;
+      filter: brightness(2.1) contrast(1.8);
+      transform: scale(1.11) translateX(-3px);
+    }
+    62% {
+      opacity: 0.95;
+      filter: brightness(1.35) contrast(1.28);
+      transform: scale(1.09) translateX(2px);
+    }
+    80% {
+      opacity: 0.52;
+      filter: brightness(1.5) contrast(1.35);
+      transform: scale(1.1) translateX(-1px);
+    }
+    100% {
+      opacity: 1;
+      filter: saturate(1.1) contrast(1.16) brightness(1.04);
+      transform: scale(1.1) translateX(0);
+    }
+  }
+
+  @keyframes tvCardNoiseFlash {
+    0% {
+      opacity: 0.72;
+    }
+    35% {
+      opacity: 0.15;
+    }
+    65% {
+      opacity: 0.55;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+
+  .cardPlaceholder {
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(155deg, #1b1e24 0%, #0d0f13 60%, #07080b 100%);
+  }
+
+  .placeholderGrid {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background-image:
+      linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+    background-size: 18px 18px;
+  }
+
+  .cardVignette {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(
+      to top,
+      rgba(5, 6, 9, 0.92) 0%,
+      rgba(5, 6, 9, 0.42) 40%,
+      rgba(5, 6, 9, 0.08) 100%
+    );
+  }
+
+  .cardFooter {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.35rem;
+    padding: clamp(0.4rem, 0.8vh, 0.65rem) clamp(0.55rem, 0.85vw, 0.9rem);
+    transform: skewX(var(--card-unskew));
+  }
+
+  .cardTitle {
+    font-family: var(--font-ui);
+    font-size: var(--fs-card-label);
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    color: var(--color-text-primary);
+    text-transform: uppercase;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .cardReticle {
+    width: clamp(0.82rem, 0.95vw, 1.05rem);
+    height: clamp(0.82rem, 0.95vw, 1.05rem);
+    flex-shrink: 0;
+    filter: drop-shadow(0 0 5px rgba(255, 39, 54, 0.6));
+    transition: transform 360ms var(--ease-hud);
+  }
+
+  .card:hover .cardReticle {
+    transform: rotate(45deg) scale(1.08);
+  }
+
+  .cardReticleRing,
+  .cardReticleAxis {
+    stroke: var(--color-red-bright);
+    stroke-width: 1.1;
+  }
+
+  .cardReticleDot {
+    fill: #ff5b66;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .card:hover .cardImage,
+    .card:focus-visible .cardImage,
+    .card:hover .cardScanNoise,
+    .card:focus-visible .cardScanNoise {
+      animation: none;
+    }
+  }
+
+  @media (max-width: 1024px) {
+    .panel {
+      height: auto;
+    }
+
+    .inner {
+      grid-template-columns: 1fr;
+      padding: 1.15rem 1.25rem;
+    }
+
+    .cardsTrack {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      padding: 0.25rem 0.75rem;
+    }
+
+    .card {
+      min-height: 7.5rem;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .cardsTrack {
+      grid-template-columns: 1fr;
+      padding: 0.25rem;
+    }
+
+    .card {
+      transform: none;
+    }
+
+    .cardMedia,
+    .cardFooter {
+      transform: none;
+      inset: 0;
+    }
+  }
+}

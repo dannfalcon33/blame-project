@@ -1,0 +1,231 @@
+@layer components {
+  .widget {
+    position: relative;
+    flex: 0 0 clamp(17.5rem, 23.5vw, 24rem);
+    height: var(--destinations-height);
+    display: flex;
+    align-items: stretch;
+  }
+
+  .frameSvg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    overflow: visible;
+  }
+
+  .frameFill {
+    fill: rgba(9, 11, 14, 0.86);
+  }
+
+  .frameBorder {
+    fill: none;
+    stroke: rgba(255, 255, 255, 0.24);
+    stroke-width: 1;
+  }
+
+  .frameAccent {
+    stroke: rgba(255, 255, 255, 0.5);
+    stroke-width: 1.4;
+  }
+
+  .content {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    height: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    align-items: center;
+    gap: clamp(0.45rem, 0.75vw, 0.85rem);
+    padding: clamp(0.65rem, 1.3vh, 1.05rem) clamp(0.95rem, 1.4vw, 1.4rem)
+      clamp(0.65rem, 1.3vh, 1.05rem) clamp(0.65rem, 1vw, 1rem);
+  }
+
+  .sphereViewport {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    min-height: var(--sphere-size);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .telemetry {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding-block: clamp(0.35rem, 0.8vh, 0.65rem);
+  }
+
+  .headerBlock {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    line-height: 1.05;
+  }
+
+  .typedSlot {
+    display: inline-grid;
+    align-items: center;
+  }
+
+  .ghost,
+  .live {
+    grid-area: 1 / 1;
+  }
+
+  .ghost {
+    visibility: hidden;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  .caret {
+    display: inline-block;
+    width: 0.45em;
+    height: 0.92em;
+    margin-left: 2px;
+    vertical-align: -0.1em;
+    background-color: var(--color-red-bright);
+    box-shadow: 0 0 6px var(--color-red-glow-intense);
+    opacity: 0;
+  }
+
+  .title {
+    font-family: var(--font-ui);
+    font-size: clamp(0.7rem, 0.78vw, 0.92rem);
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: var(--color-text-primary);
+    white-space: nowrap;
+  }
+
+  .subtitle {
+    font-family: var(--font-mono);
+    font-size: var(--fs-hud-xs);
+    letter-spacing: 0.14em;
+    color: var(--color-text-muted);
+    white-space: nowrap;
+  }
+
+  .statusRow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+  }
+
+  /* Punto rojo ONLINE: titileo lento y constante 100% en compositor GPU (0 JS) */
+  .statusDot {
+    width: clamp(7px, 0.55vw, 9px);
+    height: clamp(7px, 0.55vw, 9px);
+    border-radius: 50%;
+    background: var(--color-red-bright);
+    box-shadow:
+      0 0 8px var(--color-red-glow-intense),
+      0 0 16px var(--color-red-glow);
+    animation: dotSlowBlink 2.7s ease-in-out infinite;
+  }
+
+  @keyframes dotSlowBlink {
+    0%,
+    100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+    50% {
+      opacity: 0.22;
+      transform: scale(0.84);
+    }
+  }
+
+  .statusText {
+    font-family: var(--font-ui);
+    font-size: clamp(0.66rem, 0.72vw, 0.86rem);
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    color: var(--color-text-primary);
+    white-space: nowrap;
+  }
+
+  .spectrum {
+    width: 100%;
+    height: clamp(1.4rem, 3.2vh, 2.25rem);
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 2px;
+    overflow: hidden;
+  }
+
+  /* Barras de transmisión en vivo 100% CSS GPU (sin 13 tweens JS por frame) */
+  .bar {
+    flex: 1 1 0;
+    height: var(--bar-level, 50%);
+    background: linear-gradient(
+      to top,
+      rgba(255, 255, 255, 0.18),
+      rgba(255, 255, 255, 0.62)
+    );
+    border-radius: 1px 1px 0 0;
+    transform-origin: bottom center;
+    animation: signalTransmit var(--bar-dur, 1.05s) ease-in-out var(--bar-delay, 0s)
+      infinite alternate;
+  }
+
+  @keyframes signalTransmit {
+    0% {
+      transform: scaleY(0.24);
+    }
+    38% {
+      transform: scaleY(0.88);
+    }
+    70% {
+      transform: scaleY(0.45);
+    }
+    100% {
+      transform: scaleY(1.06);
+    }
+  }
+
+  .bar:nth-child(4),
+  .bar:nth-child(8),
+  .bar:nth-child(12) {
+    background: linear-gradient(
+      to top,
+      rgba(235, 28, 38, 0.42),
+      rgba(255, 110, 120, 0.82)
+    );
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .statusDot,
+    .bar {
+      animation: none;
+    }
+  }
+
+  @media (max-width: 1024px) {
+    .widget {
+      flex: 1 1 auto;
+      width: 100%;
+      height: auto;
+      min-height: 11rem;
+    }
+
+    .sphereViewport {
+      min-height: 9.5rem;
+    }
+  }
+}

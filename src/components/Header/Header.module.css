@@ -1,0 +1,138 @@
+@layer components {
+  .header {
+    width: 100%;
+    min-height: var(--header-height);
+    padding: var(--stage-pad-y) var(--stage-pad-x) 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--gap-md);
+    flex-shrink: 0;
+  }
+
+  .brandGroup {
+    display: inline-flex;
+    align-items: center;
+    gap: clamp(0.6rem, 1.1vw, 1.15rem);
+  }
+
+  .emblemCluster,
+  .brandMetaWrap,
+  .radarWrap {
+    display: inline-flex;
+    align-items: center;
+    gap: clamp(0.6rem, 1.1vw, 1.15rem);
+  }
+
+  .leftBracket {
+    width: clamp(5px, 0.45vw, 7px);
+    height: clamp(1.7rem, 2.8vw, 2.45rem);
+    border-left: 1px solid rgba(255, 255, 255, 0.34);
+    border-top: 1px solid rgba(255, 255, 255, 0.34);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.34);
+    flex-shrink: 0;
+  }
+
+  .divider {
+    width: 1px;
+    height: clamp(1.5rem, 2.4vw, 2.2rem);
+    background: linear-gradient(
+      to bottom,
+      rgba(255, 255, 255, 0.08),
+      rgba(255, 255, 255, 0.45),
+      rgba(255, 255, 255, 0.08)
+    );
+    flex-shrink: 0;
+  }
+
+  .brandMeta {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    line-height: 1.05;
+  }
+
+  .brandTitle {
+    font-family: var(--font-ui);
+    font-size: var(--fs-brand-title);
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    color: var(--color-red-bright);
+    text-shadow: 0 0 12px rgba(235, 28, 38, 0.45);
+  }
+
+  .brandSubtitle {
+    font-family: var(--font-mono);
+    font-size: var(--fs-brand-sub);
+    letter-spacing: 0.16em;
+    color: var(--color-text-secondary);
+    opacity: 0.82;
+  }
+
+  .telemetryGroup {
+    display: inline-flex;
+    align-items: center;
+    gap: clamp(0.55rem, 0.9vw, 0.95rem);
+  }
+
+  .radarReticle {
+    width: clamp(1.9rem, 2.6vw, 2.6rem);
+    height: clamp(1.9rem, 2.6vw, 2.6rem);
+    flex-shrink: 0;
+    filter: drop-shadow(0 0 8px rgba(235, 28, 38, 0.5));
+  }
+
+  .radarOuter {
+    stroke: rgba(255, 255, 255, 0.28);
+    stroke-width: 1;
+  }
+
+  .radarMid {
+    stroke: rgba(255, 39, 54, 0.58);
+    stroke-width: 1;
+  }
+
+  .radarInner {
+    stroke: var(--color-red-bright);
+    stroke-width: 1.1;
+  }
+
+  .radarCore {
+    fill: var(--color-red-bright);
+  }
+
+  .radarAxis {
+    stroke: rgba(255, 39, 54, 0.48);
+    stroke-width: 1;
+  }
+
+  .telemetryText {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    line-height: 1.1;
+  }
+
+  .telemetryLabel {
+    font-family: var(--font-ui);
+    font-size: var(--fs-hud-xs);
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    color: var(--color-text-primary);
+  }
+
+  .telemetryCoords {
+    font-family: var(--font-mono);
+    font-size: var(--fs-hud-xs);
+    letter-spacing: 0.08em;
+    color: var(--color-text-secondary);
+    font-variant-numeric: tabular-nums;
+    min-width: 21ch;
+  }
+
+  @media (max-width: 640px) {
+    .telemetryText {
+      display: none;
+    }
+  }
+}

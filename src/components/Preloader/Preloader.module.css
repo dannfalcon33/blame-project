@@ -1,0 +1,105 @@
+@layer components {
+  .overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    background-color: #000000;
+    background-image: radial-gradient(
+      ellipse 56% 52% at 50% 50%,
+      #2a2d34 0%,
+      #16181d 32%,
+      #08090b 62%,
+      #000000 100%
+    );
+  }
+
+  .core {
+    position: relative;
+    z-index: 5;
+    width: clamp(16rem, 32vw, 26rem);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: clamp(1.25rem, 2.6vh, 2rem);
+  }
+
+  .emblemWrap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    filter: drop-shadow(0 0 24px rgba(255, 255, 255, 0.14));
+  }
+
+  .emblemLarge {
+    height: clamp(2.1rem, 4.2vw, 3.6rem) !important;
+  }
+
+  .barSection {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+  }
+
+  .barTrack {
+    position: relative;
+    width: 100%;
+    height: clamp(3px, 0.35vh, 4px);
+    background: rgba(255, 255, 255, 0.12);
+    overflow: visible;
+  }
+
+  .barFill {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    transform-origin: left center;
+    transform: scaleX(0);
+    background: linear-gradient(
+      90deg,
+      rgba(175, 16, 26, 0.85) 0%,
+      var(--color-red-core) 60%,
+      var(--color-red-bright) 100%
+    );
+    box-shadow:
+      0 0 12px var(--color-red-glow),
+      0 0 26px rgba(235, 28, 38, 0.45);
+  }
+
+  .barTip {
+    position: absolute;
+    right: -1px;
+    top: 50%;
+    width: 5px;
+    height: 9px;
+    transform: translateY(-50%);
+    background: #ff7a84;
+    box-shadow:
+      0 0 8px #ff2736,
+      0 0 16px rgba(255, 39, 54, 0.85);
+  }
+
+  .statusRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    font-family: var(--font-mono);
+    font-size: var(--fs-hud-xs);
+    letter-spacing: 0.16em;
+    color: var(--color-text-secondary);
+  }
+
+  .statusLabel {
+    text-transform: uppercase;
+  }
+
+  .statusPct {
+    color: var(--color-red-bright);
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 0 10px rgba(255, 39, 54, 0.55);
+  }
+}

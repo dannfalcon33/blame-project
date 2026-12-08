@@ -1,0 +1,44 @@
+@layer components {
+  .scene {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .middleBand {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    padding: clamp(0.4rem, 1vh, 1rem) var(--stage-pad-x);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--gap-md);
+  }
+
+  .bottomDock {
+    width: 100%;
+    padding: 0 var(--stage-pad-x) clamp(0.65rem, 1.3vh, 1.15rem);
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: clamp(0.75rem, 1.35vw, 1.5rem);
+    flex-shrink: 0;
+  }
+
+  @media (max-width: 1024px) {
+    .middleBand {
+      grid-template-columns: 1fr;
+      padding-block: 1.5rem;
+    }
+
+    .bottomDock {
+      flex-direction: column;
+      align-items: stretch;
+      padding-bottom: 1.25rem;
+    }
+  }
+}

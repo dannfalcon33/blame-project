@@ -1,0 +1,102 @@
+@layer tokens {
+  :root {
+    /* =========================================================================
+       1. PALETA DE COLOR — RED SPHERE / BLAME!
+       ========================================================================= */
+    --color-bg-stage: #07080a;
+    --color-bg-deep: #040507;
+    --color-surface-hud: rgba(10, 12, 16, 0.82);
+    --color-surface-hud-elevated: rgba(16, 19, 24, 0.88);
+    --color-surface-btn-rest: rgba(18, 20, 25, 0.72);
+    --color-surface-btn-hover: rgba(120, 12, 18, 0.42);
+
+    --color-border-subtle: rgba(255, 255, 255, 0.14);
+    --color-border-hud: rgba(255, 255, 255, 0.24);
+    --color-border-strong: rgba(255, 255, 255, 0.42);
+
+    --color-text-primary: #eceef2;
+    --color-text-secondary: #b7bcc6;
+    --color-text-muted: #7e8490;
+    --color-text-dim: #555b66;
+
+    --color-red-core: #e61c26;
+    --color-red-bright: #ff2736;
+    --color-red-soft: rgba(230, 28, 38, 0.22);
+    --color-red-glow: rgba(255, 39, 54, 0.58);
+    --color-red-glow-intense: rgba(255, 39, 54, 0.85);
+
+    /* =========================================================================
+       2. FAMILIAS TIPOGRÁFICAS
+       ========================================================================= */
+    --font-display: 'Orbitron', system-ui, sans-serif;
+    --font-ui: 'Chakra Petch', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+    /* =========================================================================
+       3. ESCALA TIPOGRÁFICA FLUIDA (clamp)
+       ========================================================================= */
+    --fs-hero-display: clamp(1.85rem, 3.35vw + 0.55vh, 4.1rem);
+    --fs-hero-ruins: clamp(2.1rem, 3.95vw + 0.6vh, 4.75rem);
+    --fs-brand-title: clamp(0.82rem, 0.95vw, 1.15rem);
+    --fs-brand-sub: clamp(0.55rem, 0.55vw, 0.7rem);
+    --fs-eyebrow: clamp(0.64rem, 0.65vw, 0.82rem);
+    --fs-body: clamp(0.75rem, 0.72vw + 0.18vh, 0.96rem);
+    --fs-cta: clamp(0.66rem, 0.7vw, 0.85rem);
+    --fs-panel-title: clamp(0.95rem, 1.25vw, 1.45rem);
+    --fs-panel-body: clamp(0.64rem, 0.62vw, 0.78rem);
+    --fs-card-label: clamp(0.62rem, 0.64vw, 0.8rem);
+    --fs-sidenav-num: clamp(0.78rem, 0.85vw, 1.05rem);
+    --fs-sidenav-label: clamp(0.62rem, 0.66vw, 0.82rem);
+    --fs-hud-xs: clamp(0.56rem, 0.56vw, 0.72rem);
+
+    /* =========================================================================
+       4. ESPACIADOS Y LAYOUT FLUIDO (clamp) — SIN SCROLL 100dvh
+       ========================================================================= */
+    --stage-pad-x: clamp(1rem, 2.8vw, 3.25rem);
+    --stage-pad-y: clamp(0.75rem, 1.6vh, 1.6rem);
+    --header-height: clamp(2.8rem, 5.2vh, 4.2rem);
+    --footer-height: clamp(2.1rem, 4vh, 3rem);
+
+    --gap-xs: clamp(0.35rem, 0.5vw, 0.6rem);
+    --gap-sm: clamp(0.55rem, 0.85vw, 1rem);
+    --gap-md: clamp(0.85rem, 1.35vw, 1.6rem);
+    --gap-lg: clamp(1.25rem, 2.2vw, 2.5rem);
+
+    --hero-max-w: clamp(22rem, 44vw, 43rem);
+    --hero-copy-max-w: clamp(20rem, 34vw, 34rem);
+
+    /* =========================================================================
+       5. GEOMETRÍA HUD, CHAFLANES Y CURVATURAS (clamp)
+       ========================================================================= */
+    --hud-stroke: 1px;
+    --hud-rail-offset: clamp(0.65rem, 1.4vw, 1.5rem);
+
+    --chamfer-sm: clamp(7px, 0.65vw, 11px);
+    --chamfer-md: clamp(10px, 0.95vw, 15px);
+    --chamfer-lg: clamp(16px, 1.75vw, 28px);
+
+    --btn-height: clamp(2.45rem, 4.6vh, 3.35rem);
+    --btn-pad-x: clamp(1.1rem, 1.8vw, 2rem);
+
+    --destinations-height: clamp(10.5rem, 24vh, 15.5rem);
+    --card-skew: -19deg;
+    --card-unskew: 19deg;
+    --card-radius: clamp(8px, 0.9vw, 15px);
+    --card-radius-outer: clamp(14px, 1.4vw, 24px);
+    --card-gap: clamp(0.45rem, 0.75vw, 0.95rem);
+
+    --sphere-size: clamp(7.25rem, 17.5vh, 12.25rem);
+
+    /* =========================================================================
+       6. CAPAS DE ESCENARIO (Z-INDEX) Y MICROTRANSICIONES
+       ========================================================================= */
+    --z-backdrop: 0;
+    --z-atmosphere: 1;
+    --z-hud: 10;
+    --z-transition: 20;
+
+    --ease-hud: cubic-bezier(0.22, 1, 0.36, 1);
+    --dur-micro: 220ms;
+    --dur-hover: 320ms;
+  }
+}

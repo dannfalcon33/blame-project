@@ -1,0 +1,140 @@
+@layer components {
+  .heroCore {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    max-width: var(--hero-max-w);
+    padding-left: clamp(0.75rem, 2.2vw, 2.35rem);
+    gap: clamp(1rem, 2.2vh, 1.85rem);
+  }
+
+  .copyBlock {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: var(--fs-eyebrow);
+    font-weight: 500;
+    letter-spacing: 0.22em;
+    color: var(--color-red-bright);
+    margin-bottom: clamp(0.55rem, 1.1vh, 0.95rem);
+    text-shadow: 0 0 10px rgba(235, 28, 38, 0.45);
+  }
+
+  .headline {
+    display: flex;
+    flex-direction: column;
+    font-family: var(--font-display);
+    text-transform: uppercase;
+    line-height: 1.03;
+    letter-spacing: 0.03em;
+    margin-bottom: clamp(0.8rem, 1.8vh, 1.45rem);
+  }
+
+  .headlineLine,
+  .headlineAccent {
+    display: inline-flex;
+    flex-wrap: nowrap;
+    align-items: baseline;
+  }
+
+  .headlineLine {
+    font-size: var(--fs-hero-display);
+    font-weight: 800;
+    color: var(--color-text-primary);
+    text-shadow: 0 2px 24px rgba(0, 0, 0, 0.55);
+  }
+
+  .headlineAccent {
+    font-size: var(--fs-hero-ruins);
+    font-weight: 900;
+    color: var(--color-red-core);
+    letter-spacing: 0.04em;
+    line-height: 0.98;
+    margin-top: clamp(0.1rem, 0.35vh, 0.28rem);
+    text-shadow:
+      0 0 22px rgba(230, 28, 38, 0.48),
+      0 0 48px rgba(230, 28, 38, 0.22);
+  }
+
+  .charCell {
+    position: relative;
+    display: inline-block;
+  }
+
+  .charGhost {
+    visibility: hidden;
+    display: inline-block;
+  }
+
+  .charLive {
+    position: absolute;
+    inset: 0;
+    display: inline-flex;
+    align-items: baseline;
+    justify-content: center;
+  }
+
+  .charSpace {
+    display: inline-block;
+    width: 0.34em;
+  }
+
+  .descriptionWrap {
+    display: grid;
+    max-width: var(--hero-copy-max-w);
+  }
+
+  .descriptionGhost,
+  .descriptionLive {
+    grid-area: 1 / 1;
+    font-family: var(--font-mono);
+    font-size: var(--fs-body);
+    line-height: 1.65;
+    color: var(--color-text-secondary);
+    letter-spacing: 0.015em;
+  }
+
+  .descriptionGhost {
+    visibility: hidden;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  .caret {
+    display: inline-block;
+    width: 0.52em;
+    height: 1.05em;
+    margin-left: 3px;
+    vertical-align: -0.14em;
+    background-color: var(--color-red-bright);
+    box-shadow: 0 0 8px var(--color-red-glow-intense);
+    opacity: 0;
+  }
+
+  .ctaGroup {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: clamp(0.75rem, 1.4vw, 1.45rem);
+  }
+
+  .ctaItem {
+    display: inline-flex;
+  }
+
+  @media (max-width: 960px) {
+    .heroCore {
+      padding-left: 0;
+    }
+
+    .headlineLine,
+    .headlineAccent {
+      flex-wrap: wrap;
+    }
+  }
+}

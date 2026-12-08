@@ -1,0 +1,24 @@
+@layer components {
+  .emblem {
+    display: inline-flex;
+    align-items: center;
+    color: var(--color-text-primary);
+    line-height: 1;
+    user-select: none;
+  }
+
+  .svg {
+    display: block;
+    width: auto;
+    height: 100%;
+    filter: drop-shadow(0 0 12px rgba(255, 255, 255, 0.1));
+  }
+
+  .header {
+    height: clamp(1.35rem, 2.3vw, 2.15rem);
+  }
+
+  .footer {
+    height: clamp(0.95rem, 1.45vw, 1.35rem);
+  }
+}
