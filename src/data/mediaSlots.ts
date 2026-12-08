@@ -2,31 +2,36 @@ export type SceneId = 'explore' | 'locations' | 'lore' | 'about'
 
 export interface SceneMediaSlot {
   sceneId: SceneId
-  /** Ruta pública del video principal (intro + loop) dentro de public/media/webm/ */
-  expectedWebmPath: string
-  /**
-   * Ruta opcional para un segundo clip WebM dedicado únicamente al bucle continuo (~5s).
-   * Si se proporciona, hace crossfade automático al terminar la intro (0ms de salto).
-   */
+  /** Ruta pública del video intro dentro de public/media/webm/ */
+  expectedWebmPath?: string
+  /** Clip WebM dedicado solo al bucle continuo */
   loopWebmPath?: string
-  /** Activar cuando el archivo .webm ya exista en public/media/webm/ */
+  /** Clip WebM de salida al abandonar esta escena (ej. personaje retirándose 3s) */
+  exitWebmPath?: string
+  /** Segundo exacto del clip de salida en el que se retrae el contenido HUD */
+  exitRetractAtSeconds?: number
+  /** Imagen de fondo provisional mientras se crea el WebM de esta escena */
+  backgroundImagePath?: string
+  /** Activar cuando el recurso multimedia ya esté disponible */
   enabled: boolean
   posterPath?: string
   playbackRate?: number
-  /** Segundo exacto en el que deben aparecer los elementos HUD (ej. 4s) */
+  /** Segundo exacto en el que dispara la aparición del Hero en el intro inicial */
   revealAtSeconds?: number
-  /** Segundo desde el cual se repite el bucle para no volver a reproducir el zoom inicial */
+  /** Segundo de reinicio si solo existe 1 video (fallback) */
   loopStartSeconds?: number
 }
 
 /**
- * Registro central de fondos WebM por escena.
+ * Registro central de fondos (WebM e imágenes provisionales) por escena.
  */
 export const SCENE_WEBM_SLOTS: Record<SceneId, SceneMediaSlot> = {
   explore: {
     sceneId: 'explore',
     expectedWebmPath: '/media/webm/hero-background-frame.webm',
     loopWebmPath: '/media/webm/hero-loop.webm',
+    exitWebmPath: '/media/webm/hero-background-end.webm',
+    exitRetractAtSeconds: 1.5,
     posterPath: '/media/webm/hero-background-poster.webp',
     enabled: true,
     revealAtSeconds: 4,
@@ -34,7 +39,8 @@ export const SCENE_WEBM_SLOTS: Record<SceneId, SceneMediaSlot> = {
   locations: {
     sceneId: 'locations',
     expectedWebmPath: '/media/webm/locations.webm',
-    enabled: false,
+    backgroundImagePath: '/media/backgrounds/background-explore.webp',
+    enabled: true,
   },
   lore: {
     sceneId: 'lore',
@@ -50,7 +56,6 @@ export const SCENE_WEBM_SLOTS: Record<SceneId, SceneMediaSlot> = {
 
 /**
  * Carga automática de imágenes colocadas en `src/assets/images/destinations/`.
- * Permite agregar archivos .webp/.png/.jpg/.avif sin romper el build cuando la carpeta está vacía.
  */
 const destinationImageModules = import.meta.glob<string>(
   '../assets/images/destinations/*.{png,jpg,jpeg,webp,avif}',

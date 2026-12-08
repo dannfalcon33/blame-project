@@ -13,10 +13,8 @@
     min-height: 0;
     width: 100%;
     padding: clamp(0.4rem, 1vh, 1rem) var(--stage-pad-x);
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    display: flex;
     align-items: center;
-    gap: var(--gap-md);
   }
 
   .bottomDock {
@@ -31,7 +29,6 @@
 
   @media (max-width: 1024px) {
     .middleBand {
-      grid-template-columns: 1fr;
       padding-block: 1.5rem;
     }
 

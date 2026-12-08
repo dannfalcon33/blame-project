@@ -1,57 +1,51 @@
 import { useRef } from 'react'
 import gsap from 'gsap'
 import { useGSAP } from '@gsap/react'
-import { Header } from '../../components/Header'
-import { HudLeftRail } from '../../components/HudLeftRail'
 import { HeroCore } from '../../components/HeroCore'
-import { SideNav } from '../../components/SideNav'
 import { DestinationsPanel } from '../../components/DestinationsPanel'
 import { RedSphereWidget } from '../../components/RedSphereWidget'
-import { FooterStrip } from '../../components/FooterStrip'
 import {
   createAlphabetDecodeTimeline,
   createLostSignalFlickerTimeline,
   createTvTuneTimeline,
   createTypewriterTimeline,
 } from '../../animations/hudChoreography'
-import { HERO_CONTENT, type LanguageCode } from '../../data/heroData'
+import { HERO_CONTENT } from '../../data/heroData'
 import type { SceneId } from '../../data/mediaSlots'
 import styles from './HeroScene.module.css'
 
 gsap.registerPlugin(useGSAP)
 
 export interface HeroSceneProps {
-  activeScene: SceneId
-  onSelectScene: (sceneId: SceneId) => void
-  language: LanguageCode
-  onSelectLanguage: (lang: LanguageCode) => void
-  /** Activa al finalizar el Preloader (t = 0s del video intro de 10s) */
-  isStageStarted: boolean
-  /** Activa al segundo 4s del video WebM para iniciar la coreografía completa del Hero */
-  isHeroRevealed: boolean
+  /** Activa al segundo 4s del intro inicial (o inmediatamente al regresar desde otra sección) */
+  isRevealed: boolean
+  /** Activa en el segundo 1.5s de hero-background-end.webm para recoger el contenido hacia izquierda/derecha */
+  isExiting: boolean
+  onNavigateScene: (sceneId: SceneId) => void
+  /** Notifica cuando termina la secuencia de entrada (para revelar el SideNav en el arranque inicial) */
+  onSequenceComplete?: () => void
 }
 
 /**
- * Escena 01 — Coreografía maestra GSAP:
- * - t = 0s (post-preloader): Footer + Rail izquierdo con escáner láser + sintonización TV del Header.
- * - t = 4s del WebM:
- *   0. Hero: H2 (señal perdida TV) -> H1 (A-Z letra por letra) -> P (teclado) -> 2 CTAs.
- *   1. Tarjeta EXPLORE THE RED SPHERE: despliegue izq->der -> H2 (TV) -> Título (A-Z) -> P (teclado) -> VIEW MAP (TV).
- *   2. 4 imágenes link (THE CITY, THE SEWERS, THE ACADEMY, THE NET TERMINAL): una por una con efecto TV.
- *   3. Tarjeta RED SPHERE: aparición efecto TV + texto estilo teclado + esfera Three.js + barras en vivo + punto lento.
- *   4. Menú lateral derecho (último elemento): track + opciones 01..04 una por una con efecto TV.
+ * Contenido dinámico de la Escena 01 (EXPLORE / Hero):
+ * - Header, Rail izquierdo, SideNav y Footer viven persistentes en el cascarón principal.
+ * - Entrada: H2 (TV) -> H1 (A-Z) -> P (teclado) -> 2 CTAs -> Destinations (despliegue + texto + 4 cards TV) -> Red Sphere (TV + teclado).
+ * - Salida (t = 1.5s de hero-background-end.webm): Red Sphere hacia la derecha; resto hacia la izquierda.
  */
 export function HeroScene({
-  activeScene,
-  onSelectScene,
-  language,
-  onSelectLanguage,
-  isStageStarted,
-  isHeroRevealed,
+  isRevealed,
+  isExiting,
+  onNavigateScene,
+  onSequenceComplete,
 }: HeroSceneProps) {
   const sceneRef = useRef<HTMLDivElement | null>(null)
+  const onCompleteRef = useRef(onSequenceComplete)
 
-  // 1. Estado inicial oculto antes de que termine el Preloader
+  useGSAP(() => {
+    onCompleteRef.current = onSequenceComplete
+  }, [onSequenceComplete])
+
+  // 1. Estado inicial oculto previo a la aparición
   useGSAP(
     () => {
       const root = sceneRef.current
@@ -59,26 +53,11 @@ export function HeroScene({
 
       const mm = gsap.matchMedia()
 
-      // Footer y rail izquierdo (entran en t = 0s post-preloader)
-      gsap.set(['[data-hud="footer"]', '[data-hud="rail"]'], { autoAlpha: 0 })
-
-      // Header (sintonización TV en t = 0.45s..2.6s)
-      gsap.set('[data-hud="header"]', { autoAlpha: 1 })
-      gsap.set('[data-hud="header-item"]', {
-        autoAlpha: 0,
-        x: -6,
-        skewX: 8,
-        scaleY: 0.78,
-        filter: 'brightness(2.2) contrast(1.6)',
-      })
-
-      // Bloque Hero Core (entra en t = 4s)
       gsap.set('[data-hud="hero-h2"]', { autoAlpha: 0, x: -5 })
       gsap.set('[data-hud="h1-char-live"]', { opacity: 0 })
       gsap.set('[data-hud="hero-p-caret"]', { opacity: 0 })
       gsap.set('[data-hud="cta-item"]', { autoAlpha: 0, y: 10 })
 
-      // Tarjeta EXPLORE THE RED SPHERE (se despliega de izquierda a derecha)
       gsap.set('[data-hud="destinations"]', {
         autoAlpha: 0,
         clipPath: 'inset(0 100% 0 0)',
@@ -90,7 +69,6 @@ export function HeroScene({
       gsap.set('[data-hud="dest-char-live"]', { opacity: 0 })
       gsap.set('[data-hud="dest-p-caret"]', { opacity: 0 })
 
-      // Tarjeta RED SPHERE (Three.js + texto teclado)
       gsap.set('[data-hud="sphere-widget"]', { autoAlpha: 0 })
       gsap.set(
         [
@@ -101,13 +79,6 @@ export function HeroScene({
         { opacity: 0 },
       )
 
-      // Menú lateral derecho (cuarto y último elemento: track + opciones una por una)
-      gsap.set('[data-hud="side-nav"]', { autoAlpha: 1 })
-      gsap.set(['[data-hud="side-nav-track"]', '[data-hud="side-nav-item"]'], {
-        autoAlpha: 0,
-      })
-
-      // Vaciamos inicialmente todos los textos tipeados por teclado
       const emptySelectors = [
         '[data-hud="hero-p-text"]',
         '[data-hud="dest-p-text"]',
@@ -131,11 +102,6 @@ export function HeroScene({
           y: -2,
           transformOrigin: 'left center',
         })
-        gsap.set('[data-hud="side-nav"]', {
-          x: 0,
-          y: 12,
-          transformOrigin: 'right center',
-        })
       })
 
       return () => mm.revert()
@@ -143,50 +109,10 @@ export function HeroScene({
     { scope: sceneRef },
   )
 
-  // 2. Fase A (t = 0s post-preloader): Footer + Rail izquierdo láser + sintonización TV del Header
+  // 2. Coreografía de entrada del Hero + Destinations + Red Sphere
   useGSAP(
     () => {
-      if (!isStageStarted || !sceneRef.current) return
-
-      const prefersReducedMotion = window.matchMedia(
-        '(prefers-reduced-motion: reduce)',
-      ).matches
-
-      if (prefersReducedMotion) {
-        gsap.set(
-          ['[data-hud="footer"]', '[data-hud="rail"]', '[data-hud="header-item"]'],
-          { autoAlpha: 1, x: 0, skewX: 0, scaleY: 1, filter: 'none' },
-        )
-        return
-      }
-
-      const introTl = gsap.timeline()
-
-      introTl.to(
-        ['[data-hud="footer"]', '[data-hud="rail"]'],
-        {
-          autoAlpha: 1,
-          duration: 0.45,
-          ease: 'power2.out',
-        },
-        0,
-      )
-
-      const headerItems = gsap.utils.toArray<HTMLElement>(
-        '[data-hud="header-item"]',
-        sceneRef.current,
-      )
-      headerItems.forEach((item, index) => {
-        introTl.add(createTvTuneTimeline(item), 0.45 + index * 0.52)
-      })
-    },
-    { scope: sceneRef, dependencies: [isStageStarted] },
-  )
-
-  // 3. Fase B (t = 4s del video): Hero -> Destinations -> 4 Cards -> Red Sphere -> SideNav
-  useGSAP(
-    () => {
-      if (!isHeroRevealed || !sceneRef.current) return
+      if (!isRevealed || !sceneRef.current) return
 
       const root = sceneRef.current
       const h2El = root.querySelector<HTMLElement>('[data-hud="hero-h2"]')
@@ -210,9 +136,6 @@ export function HeroScene({
       const sphereSubCaret = root.querySelector<HTMLElement>('[data-hud="sphere-sub-caret"]')
       const sphereStateText = root.querySelector<HTMLElement>('[data-hud="sphere-state-text"]')
       const sphereStateCaret = root.querySelector<HTMLElement>('[data-hud="sphere-state-caret"]')
-
-      const sideNavTrack = root.querySelector<HTMLElement>('[data-hud="side-nav-track"]')
-      const sideNavItems = gsap.utils.toArray<HTMLElement>('[data-hud="side-nav-item"]', root)
 
       const prefersReducedMotion = window.matchMedia(
         '(prefers-reduced-motion: reduce)',
@@ -243,19 +166,19 @@ export function HeroScene({
             '[data-hud="dest-view-link"]',
             '[data-hud="destination-card"]',
             '[data-hud="sphere-widget"]',
-            '[data-hud="side-nav-track"]',
-            '[data-hud="side-nav-item"]',
           ],
           { autoAlpha: 1, opacity: 1, x: 0, y: 0, clipPath: 'none', filter: 'none' },
         )
+        onCompleteRef.current?.()
         return
       }
 
-      const masterTl = gsap.timeline()
+      const masterTl = gsap.timeline({
+        onComplete: () => {
+          onCompleteRef.current?.()
+        },
+      })
 
-      // =======================================================================
-      // 0. HERO CORE (configuración aprobada y base reutilizable para el proyecto)
-      // =======================================================================
       if (h2El) {
         masterTl.add(createLostSignalFlickerTimeline(h2El), 0)
       }
@@ -293,10 +216,7 @@ export function HeroScene({
         )
       }
 
-      // =======================================================================
-      // 1. TARJETA "EXPLORE THE RED SPHERE":
-      //    Despliegue izq -> der + texto H2 (TV) -> Título (A-Z) -> P (teclado) -> VIEW MAP (TV)
-      // =======================================================================
+      // 1. Tarjeta EXPLORE THE RED SPHERE
       if (destPanel) {
         masterTl
           .set(destPanel, { autoAlpha: 1 }, '>+0.08')
@@ -345,10 +265,7 @@ export function HeroScene({
         )
       }
 
-      // =======================================================================
-      // 2. LAS 4 IMÁGENES LINK (THE CITY, THE SEWERS, THE ACADEMY, THE NET TERMINAL):
-      //    Una por una con efecto de sintonización de canal de TV
-      // =======================================================================
+      // 2. Las 4 imágenes link una por una con efecto TV
       const cardsTl = gsap.timeline()
       destCards.forEach((card, index) => {
         cardsTl.add(
@@ -358,10 +275,7 @@ export function HeroScene({
       })
       masterTl.add(cardsTl, '>-0.06')
 
-      // =======================================================================
-      // 3. TARJETA "RED SPHERE" (Three.js + barras en vivo + punto lento):
-      //    Aparición efecto TV + contenido texto tipeado estilo teclado
-      // =======================================================================
+      // 3. Tarjeta RED SPHERE (TV + texto teclado)
       if (sphereWidget) {
         masterTl.add(
           createTvTuneTimeline(sphereWidget, { intensity: 0.95, durationScale: 0.95 }),
@@ -396,57 +310,67 @@ export function HeroScene({
           '>-0.04',
         )
       }
-
-      // =======================================================================
-      // 4. ÚLTIMO ELEMENTO — MENÚ LATERAL DERECHO:
-      //    Track + opciones 01..04 una por una con efecto de sintonización de TV
-      // =======================================================================
-      const sideNavTl = gsap.timeline()
-      if (sideNavTrack) {
-        sideNavTl.add(
-          createTvTuneTimeline(sideNavTrack, { intensity: 0.65, durationScale: 0.8 }),
-          0,
-        )
-      }
-      sideNavItems.forEach((item, index) => {
-        sideNavTl.add(
-          createTvTuneTimeline(item, { intensity: 0.85, durationScale: 0.85 }),
-          0.08 + index * 0.16,
-        )
-      })
-      masterTl.add(sideNavTl, '>+0.04')
     },
-    { scope: sceneRef, dependencies: [isHeroRevealed] },
+    { scope: sceneRef, dependencies: [isRevealed] },
+  )
+
+  // 3. Salida del Hero (t = 1.5s de hero-background-end.webm):
+  //    Red Sphere Status se recoge hacia la derecha; los demás elementos hacia la izquierda.
+  useGSAP(
+    () => {
+      if (!isExiting || !sceneRef.current) return
+
+      const exitTl = gsap.timeline()
+
+      // Tarjeta "Red Sphere Status" -> derecha
+      exitTl.to(
+        '[data-hud="sphere-widget"]',
+        {
+          x: '125%',
+          autoAlpha: 0,
+          duration: 0.78,
+          ease: 'power3.in',
+        },
+        0,
+      )
+
+      // Demás elementos del Hero -> izquierda (recogidos de la interfaz)
+      exitTl.to(
+        ['[data-hud="hero-copy"]', '[data-hud="cta-group"]', '[data-hud="destinations"]'],
+        {
+          x: '-125%',
+          autoAlpha: 0,
+          duration: 0.78,
+          stagger: 0.06,
+          ease: 'power3.in',
+        },
+        0.04,
+      )
+    },
+    { scope: sceneRef, dependencies: [isExiting] },
   )
 
   return (
     <div
       ref={sceneRef}
       className={styles.scene}
-      data-stage-started={isStageStarted ? 'true' : 'false'}
-      data-hud-revealed={isHeroRevealed ? 'true' : 'false'}
+      data-hud-revealed={isRevealed ? 'true' : 'false'}
+      data-scene-exiting={isExiting ? 'true' : 'false'}
     >
-      <Header />
-
-      <HudLeftRail isScanning={isStageStarted} />
-
       <div className={styles.middleBand}>
         <HeroCore
-          onEnterSphere={() => onSelectScene('locations')}
-          onWatchTrailer={() => onSelectScene('lore')}
+          onEnterSphere={() => onNavigateScene('locations')}
+          onWatchTrailer={() => onNavigateScene('lore')}
         />
-        <SideNav activeScene={activeScene} onSelectScene={onSelectScene} />
       </div>
 
       <div className={styles.bottomDock}>
         <DestinationsPanel
-          onSelectDestination={() => onSelectScene('locations')}
-          onViewMap={() => onSelectScene('locations')}
+          onSelectDestination={() => onNavigateScene('locations')}
+          onViewMap={() => onNavigateScene('locations')}
         />
-        <RedSphereWidget animateIdle />
+        <RedSphereWidget animateIdle={!isExiting} />
       </div>
-
-      <FooterStrip language={language} onSelectLanguage={onSelectLanguage} />
     </div>
   )
 }

@@ -1,235 +1,203 @@
 import { useEffect, useRef, useState } from 'react'
 import styles from './SceneBackdrop.module.css'
 
+export type BackdropPhase =
+  | 'hero-intro'
+  | 'hero-loop'
+  | 'hero-exit'
+  | 'scene-image'
+
 export interface SceneBackdropProps {
-  /** Identificador de la escena activa (ej. "explore", "locations", "lore", "about") */
-  sceneId: string
-  /** Ruta pública al archivo WebM principal en /media/webm/*.webm */
-  webmSrc?: string
-  /** Clip WebM opcional dedicado solo al bucle continuo (para transición 0ms tras la intro) */
+  /** Fase actual del fondo de escenario */
+  phase: BackdropPhase
+  /** Video intro inicial del Hero (10s) */
+  introWebmSrc?: string
+  /** Video bucle continuo del Hero (5s) */
   loopWebmSrc?: string
-  /** Imagen poster opcional mientras carga el primer frame del WebM */
+  /** Video de salida al abandonar el Hero hacia 02 /LOCATIONS (3s) */
+  exitWebmSrc?: string
+  /** Imagen estática provisional para la escena destino (ej. background-explore.webp) */
+  sceneImageSrc?: string
+  /** Poster inicial mientras carga el primer frame */
   posterSrc?: string
-  /** Controla reproducción activa para ahorrar GPU cuando la escena no está visible */
-  isActive?: boolean
-  /** Cuando es false (mientras corre el preloader), el video se precarga en frame 0 sin iniciar el zoom */
+  /** Arranca la reproducción cuando termina el Preloader */
   isStarted?: boolean
-  /** Opacidad del video de fondo (0..1) */
-  opacity?: number
-  /** Velocidad de reproducción del WebM */
-  playbackRate?: number
-  /** Segundo exacto en el que dispara `onRevealCue` para mostrar los elementos del Hero */
+  /** Segundo del intro en el que aparecen los elementos del Hero */
   revealAtSeconds?: number
-  /** Segundo desde el que reinicia el bucle en modo de 1 solo video (salta el zoom inicial) */
-  loopStartSeconds?: number
-  /** Callback ejecutado cuando el WebM está listo para reproducirse (alimenta al Preloader) */
+  /** Segundo del video de salida en el que se retrae el contenido del Hero (1.5s) */
+  exitRetractAtSeconds?: number
+  /** Notifica al Preloader que el video intro está listo */
   onMediaReady?: () => void
-  /** Callback ejecutado una sola vez al alcanzar `revealAtSeconds` */
-  onRevealCue?: () => void
+  /** Notifica al alcanzar `revealAtSeconds` (4s) en el intro */
+  onHeroRevealCue?: () => void
+  /** Notifica cuando el intro completa su relevo hacia el loop */
+  onIntroFinished?: () => void
+  /** Notifica en el segundo 1.5s del video de salida para recoger el contenido del Hero */
+  onExitRetractCue?: () => void
+  /** Notifica cuando termina el video de salida (3s) para entrar en la escena destino */
+  onExitComplete?: () => void
 }
 
 export function SceneBackdrop({
-  sceneId,
-  webmSrc,
+  phase,
+  introWebmSrc,
   loopWebmSrc,
+  exitWebmSrc,
+  sceneImageSrc,
   posterSrc,
-  isActive = true,
   isStarted = true,
-  opacity = 1,
-  playbackRate = 1,
-  revealAtSeconds = 0,
-  loopStartSeconds,
+  revealAtSeconds = 4,
+  exitRetractAtSeconds = 1.5,
   onMediaReady,
-  onRevealCue,
+  onHeroRevealCue,
+  onIntroFinished,
+  onExitRetractCue,
+  onExitComplete,
 }: SceneBackdropProps) {
-  const primaryVideoRef = useRef<HTMLVideoElement | null>(null)
+  const introVideoRef = useRef<HTMLVideoElement | null>(null)
   const loopVideoRef = useRef<HTMLVideoElement | null>(null)
-  const hasRevealedRef = useRef(false)
-  const hasNotifiedReadyRef = useRef(false)
+  const exitVideoRef = useRef<HTMLVideoElement | null>(null)
+
   const onMediaReadyRef = useRef(onMediaReady)
-  const onRevealCueRef = useRef(onRevealCue)
+  const onHeroRevealCueRef = useRef(onHeroRevealCue)
+  const onIntroFinishedRef = useRef(onIntroFinished)
+  const onExitRetractCueRef = useRef(onExitRetractCue)
+  const onExitCompleteRef = useRef(onExitComplete)
 
-  const mediaKey = `${sceneId}:${webmSrc ?? ''}:${loopWebmSrc ?? ''}`
-  const [activeLoopKey, setActiveLoopKey] = useState<string | null>(null)
-  const [releasedIntroKey, setReleasedIntroKey] = useState<string | null>(null)
-
-  const usingDedicatedLoop = Boolean(loopWebmSrc) && activeLoopKey === mediaKey
-  const isIntroReleased = Boolean(loopWebmSrc) && releasedIntroKey === mediaKey
+  const [introReleased, setIntroReleased] = useState(false)
+  const [loopVisible, setLoopVisible] = useState(false)
+  const [exitVisible, setExitVisible] = useState(false)
 
   useEffect(() => {
     onMediaReadyRef.current = onMediaReady
-  }, [onMediaReady])
+    onHeroRevealCueRef.current = onHeroRevealCue
+    onIntroFinishedRef.current = onIntroFinished
+    onExitRetractCueRef.current = onExitRetractCue
+    onExitCompleteRef.current = onExitComplete
+  }, [onMediaReady, onHeroRevealCue, onIntroFinished, onExitRetractCue, onExitComplete])
 
+  // 1. Precarga del video intro para alimentar el Preloader
   useEffect(() => {
-    onRevealCueRef.current = onRevealCue
-  }, [onRevealCue])
-
-  // Efecto 1: precarga solo el video intro para no saturar GPU/RAM en el arranque
-  useEffect(() => {
-    hasNotifiedReadyRef.current = false
-    const primaryVideo = primaryVideoRef.current
+    const introVideo = introVideoRef.current
+    let notified = false
 
     const notifyReadyOnce = () => {
-      if (hasNotifiedReadyRef.current) return
-      hasNotifiedReadyRef.current = true
+      if (notified) return
+      notified = true
       onMediaReadyRef.current?.()
     }
 
-    if (!webmSrc || !primaryVideo) {
+    if (!introWebmSrc || !introVideo) {
       notifyReadyOnce()
       return
     }
 
-    if (primaryVideo.readyState >= 2) {
+    if (introVideo.readyState >= 2) {
       notifyReadyOnce()
     }
 
-    const handleReady = () => notifyReadyOnce()
-    primaryVideo.addEventListener('loadeddata', handleReady)
-    primaryVideo.addEventListener('canplay', handleReady)
-    primaryVideo.addEventListener('error', handleReady)
+    introVideo.addEventListener('loadeddata', notifyReadyOnce)
+    introVideo.addEventListener('canplay', notifyReadyOnce)
+    introVideo.addEventListener('error', notifyReadyOnce)
 
-    const safetyTimer = window.setTimeout(notifyReadyOnce, 3000)
+    const safety = window.setTimeout(notifyReadyOnce, 3000)
 
     return () => {
-      window.clearTimeout(safetyTimer)
-      primaryVideo.removeEventListener('loadeddata', handleReady)
-      primaryVideo.removeEventListener('canplay', handleReady)
-      primaryVideo.removeEventListener('error', handleReady)
+      window.clearTimeout(safety)
+      introVideo.removeEventListener('loadeddata', notifyReadyOnce)
+      introVideo.removeEventListener('canplay', notifyReadyOnce)
+      introVideo.removeEventListener('error', notifyReadyOnce)
     }
-  }, [webmSrc])
+  }, [introWebmSrc])
 
-  // Efecto 2: reproducción sincronizada + precarga diferida del loop + liberación total de VRAM del intro
+  // 2. Fase 'hero-intro': reproduce el intro (0–10s), dispara reveal a los 4s y releva a hero-loop.webm
   useEffect(() => {
-    const primaryVideo = primaryVideoRef.current
+    if (phase !== 'hero-intro') return
+
+    const introVideo = introVideoRef.current
     const loopVideo = loopVideoRef.current
 
     if (!isStarted) {
-      primaryVideo?.pause()
+      introVideo?.pause()
       loopVideo?.pause()
       return
     }
 
-    hasRevealedRef.current = false
+    let revealed = false
+    let switched = false
+    let loopPreloaded = false
+    let rafId: number | null = null
+    let releaseTimer: number | null = null
 
-    const fireRevealOnce = () => {
-      if (hasRevealedRef.current) return
-      hasRevealedRef.current = true
-      onRevealCueRef.current?.()
+    const fireReveal = () => {
+      if (revealed) return
+      revealed = true
+      onHeroRevealCueRef.current?.()
     }
 
-    if (!webmSrc || !primaryVideo) {
-      fireRevealOnce()
+    if (!introVideo || !introWebmSrc) {
+      fireReveal()
+      onIntroFinishedRef.current?.()
       return
     }
 
     const prefersReducedMotion = window.matchMedia(
       '(prefers-reduced-motion: reduce)',
     ).matches
-
     if (prefersReducedMotion) {
-      primaryVideo.pause()
-      fireRevealOnce()
+      introVideo.pause()
+      fireReveal()
       return
     }
 
-    primaryVideo.currentTime = 0
-    primaryVideo.playbackRate = playbackRate
-    if (loopVideo) {
-      loopVideo.playbackRate = playbackRate
-    }
-
-    const hasDualVideoLoop = Boolean(loopWebmSrc && loopVideo)
-    const hasCustomLoopSegment =
-      !hasDualVideoLoop && typeof loopStartSeconds === 'number' && loopStartSeconds > 0
-
-    let rafId: number | null = null
-    let handoffTimer: number | null = null
-    let switchedToDedicatedLoop = false
-    let loopPreloadTriggered = false
-
-    const ensurePlaying = (video: HTMLVideoElement) => {
-      if (!isActive || document.hidden) {
+    const safePlay = (video: HTMLVideoElement) => {
+      if (document.hidden) {
         video.pause()
         return
       }
-      void video.play().catch(() => {
-        fireRevealOnce()
-      })
+      void video.play().catch(() => fireReveal())
     }
 
-    const startDedicatedLoop = () => {
-      if (!hasDualVideoLoop || !loopVideo || switchedToDedicatedLoop) return
-      switchedToDedicatedLoop = true
-      loopVideo.currentTime = 0
-      ensurePlaying(loopVideo)
-      setActiveLoopKey(mediaKey)
+    const handoffToLoop = () => {
+      if (switched) return
+      switched = true
+      fireReveal()
 
-      // Tras el crossfade (280ms), desmonta el video intro para liberar por completo su decodificador y VRAM
-      handoffTimer = window.setTimeout(() => {
-        primaryVideo.pause()
-        setReleasedIntroKey(mediaKey)
-      }, 360)
-    }
-
-    const handleEnded = () => {
-      fireRevealOnce()
-
-      if (hasDualVideoLoop) {
-        startDedicatedLoop()
-        return
+      if (loopVideo && loopWebmSrc) {
+        loopVideo.currentTime = 0
+        safePlay(loopVideo)
+        setLoopVisible(true)
       }
 
-      if (hasCustomLoopSegment && typeof loopStartSeconds === 'number') {
-        const safeStart = Math.min(
-          loopStartSeconds,
-          Math.max(0, (primaryVideo.duration || loopStartSeconds) - 0.5),
-        )
-        primaryVideo.currentTime = safeStart
-        ensurePlaying(primaryVideo)
-      }
-    }
-
-    const handleError = () => {
-      fireRevealOnce()
+      releaseTimer = window.setTimeout(() => {
+        introVideo.pause()
+        setIntroReleased(true)
+        onIntroFinishedRef.current?.()
+      }, 340)
     }
 
     const tick = () => {
-      const current = primaryVideo.currentTime
-      const duration = primaryVideo.duration
+      const current = introVideo.currentTime
+      const duration = introVideo.duration
 
-      // Comienza a bufferear hero-loop.webm a mitad del intro para que llegue listo sin cargar 2 videos al arranque
-      if (hasDualVideoLoop && loopVideo && !loopPreloadTriggered && current >= 2.5) {
-        loopPreloadTriggered = true
+      // Precarga diferida de hero-loop.webm a los 2.5s
+      if (loopVideo && loopWebmSrc && !loopPreloaded && current >= 2.5) {
+        loopPreloaded = true
         if (loopVideo.readyState < 3) {
           loopVideo.preload = 'auto'
           loopVideo.load()
         }
       }
 
-      if (!hasRevealedRef.current && current >= revealAtSeconds) {
-        fireRevealOnce()
+      if (!revealed && current >= revealAtSeconds) {
+        fireReveal()
       }
 
-      if (Number.isFinite(duration) && duration > 0) {
-        if (hasDualVideoLoop && !switchedToDedicatedLoop && current >= duration - 0.32) {
-          startDedicatedLoop()
-        }
-
-        if (
-          hasCustomLoopSegment &&
-          typeof loopStartSeconds === 'number' &&
-          current >= duration - 0.08
-        ) {
-          const safeStart = Math.min(loopStartSeconds, Math.max(0, duration - 0.5))
-          primaryVideo.currentTime = safeStart
-          if (primaryVideo.paused && isActive && !document.hidden) {
-            ensurePlaying(primaryVideo)
-          }
-        }
+      if (Number.isFinite(duration) && duration > 0 && current >= duration - 0.32) {
+        handoffToLoop()
       }
 
-      if (hasRevealedRef.current && switchedToDedicatedLoop) {
+      if (revealed && switched) {
         rafId = null
         return
       }
@@ -238,88 +206,210 @@ export function SceneBackdrop({
     }
 
     const syncVisibility = () => {
-      const targetVideo =
-        switchedToDedicatedLoop && loopVideo ? loopVideo : primaryVideo
-      if (!isActive || document.hidden) {
-        primaryVideo.pause()
+      if (document.hidden) {
+        introVideo.pause()
         loopVideo?.pause()
       } else {
-        ensurePlaying(targetVideo)
+        safePlay(switched && loopVideo ? loopVideo : introVideo)
       }
     }
 
-    const fallbackTimer = window.setTimeout(
-      fireRevealOnce,
+    introVideo.currentTime = 0
+    safePlay(introVideo)
+
+    const fallbackReveal = window.setTimeout(
+      fireReveal,
       Math.max(1500, (revealAtSeconds + 2.5) * 1000),
     )
 
-    primaryVideo.addEventListener('ended', handleEnded)
-    primaryVideo.addEventListener('error', handleError)
+    introVideo.addEventListener('ended', handoffToLoop)
+    introVideo.addEventListener('error', fireReveal)
     document.addEventListener('visibilitychange', syncVisibility)
-
-    syncVisibility()
     rafId = window.requestAnimationFrame(tick)
 
     return () => {
-      window.clearTimeout(fallbackTimer)
-      if (handoffTimer !== null) {
-        window.clearTimeout(handoffTimer)
-      }
-      if (rafId !== null) {
-        window.cancelAnimationFrame(rafId)
-      }
-      primaryVideo.removeEventListener('ended', handleEnded)
-      primaryVideo.removeEventListener('error', handleError)
+      window.clearTimeout(fallbackReveal)
+      if (releaseTimer !== null) window.clearTimeout(releaseTimer)
+      if (rafId !== null) window.cancelAnimationFrame(rafId)
+      introVideo.removeEventListener('ended', handoffToLoop)
+      introVideo.removeEventListener('error', fireReveal)
       document.removeEventListener('visibilitychange', syncVisibility)
-      primaryVideo.pause()
-      loopVideo?.pause()
     }
-  }, [
-    isActive,
-    isStarted,
-    loopStartSeconds,
-    loopWebmSrc,
-    mediaKey,
-    playbackRate,
-    revealAtSeconds,
-    sceneId,
-    webmSrc,
-  ])
+  }, [phase, isStarted, introWebmSrc, loopWebmSrc, revealAtSeconds])
 
-  const shouldUseNativeLoop =
-    !loopWebmSrc && !(typeof loopStartSeconds === 'number' && loopStartSeconds > 0)
+  // 3. Fase 'hero-loop': mantiene hero-loop.webm en bucle nativo y precarga discretamente imagen destino
+  useEffect(() => {
+    if (phase !== 'hero-loop') return
+
+    const loopVideo = loopVideoRef.current
+    const exitVideo = exitVideoRef.current
+    exitVideo?.pause()
+
+    // Precarga en segundo plano la imagen de 02 Locations para que aparezca sin parpadeo al final del video de salida
+    if (sceneImageSrc) {
+      const preloadImg = new Image()
+      preloadImg.src = sceneImageSrc
+    }
+
+    const prefersReducedMotion = window.matchMedia(
+      '(prefers-reduced-motion: reduce)',
+    ).matches
+
+    const syncVisibility = () => {
+      if (!loopVideo) return
+      if (document.hidden || prefersReducedMotion) {
+        loopVideo.pause()
+      } else {
+        void loopVideo.play().catch(() => {})
+      }
+    }
+
+    syncVisibility()
+    document.addEventListener('visibilitychange', syncVisibility)
+
+    return () => {
+      document.removeEventListener('visibilitychange', syncVisibility)
+    }
+  }, [phase, sceneImageSrc])
+
+  // 4. Fase 'hero-exit': reproduce hero-background-end.webm (3s), retrae HUD a 1.5s y entra a 02 Locations al finalizar
+  useEffect(() => {
+    if (phase !== 'hero-exit') return
+
+    const exitVideo = exitVideoRef.current
+    const loopVideo = loopVideoRef.current
+
+    let retracted = false
+    let completed = false
+    let rafId: number | null = null
+    let pauseLoopTimer: number | null = null
+
+    const fireRetract = () => {
+      if (retracted) return
+      retracted = true
+      onExitRetractCueRef.current?.()
+    }
+
+    const fireComplete = () => {
+      if (completed) return
+      completed = true
+      fireRetract()
+      onExitCompleteRef.current?.()
+    }
+
+    if (!exitVideo || !exitWebmSrc) {
+      fireRetract()
+      const t = window.setTimeout(fireComplete, 750)
+      return () => window.clearTimeout(t)
+    }
+
+    const prefersReducedMotion = window.matchMedia(
+      '(prefers-reduced-motion: reduce)',
+    ).matches
+    if (prefersReducedMotion) {
+      fireRetract()
+      const t = window.setTimeout(fireComplete, 250)
+      return () => window.clearTimeout(t)
+    }
+
+    exitVideo.currentTime = 0
+    void exitVideo.play().catch(() => {
+      fireComplete()
+    })
+
+    const revealFrame = window.requestAnimationFrame(() => {
+      setExitVisible(true)
+    })
+
+    // Pausa el loop debajo una vez que el video de salida cubrió el viewport
+    pauseLoopTimer = window.setTimeout(() => {
+      loopVideo?.pause()
+    }, 240)
+
+    const tick = () => {
+      const current = exitVideo.currentTime
+      const duration = exitVideo.duration
+
+      if (!retracted && current >= exitRetractAtSeconds) {
+        fireRetract()
+      }
+
+      if (Number.isFinite(duration) && duration > 0 && current >= duration - 0.14) {
+        fireComplete()
+        rafId = null
+        return
+      }
+
+      rafId = window.requestAnimationFrame(tick)
+    }
+
+    const fallbackRetract = window.setTimeout(
+      fireRetract,
+      Math.round((exitRetractAtSeconds + 0.6) * 1000),
+    )
+    const fallbackComplete = window.setTimeout(fireComplete, 4200)
+
+    exitVideo.addEventListener('ended', fireComplete)
+    exitVideo.addEventListener('error', fireComplete)
+    rafId = window.requestAnimationFrame(tick)
+
+    return () => {
+      window.cancelAnimationFrame(revealFrame)
+      window.clearTimeout(fallbackRetract)
+      window.clearTimeout(fallbackComplete)
+      if (pauseLoopTimer !== null) window.clearTimeout(pauseLoopTimer)
+      if (rafId !== null) window.cancelAnimationFrame(rafId)
+      exitVideo.removeEventListener('ended', fireComplete)
+      exitVideo.removeEventListener('error', fireComplete)
+    }
+  }, [phase, exitWebmSrc, exitRetractAtSeconds])
+
+  // 5. Fase 'scene-image': pausa videos de fondo para ahorrar GPU mientras está visible la imagen de 02 Locations
+  useEffect(() => {
+    if (phase !== 'scene-image') return
+    const timer = window.setTimeout(() => {
+      loopVideoRef.current?.pause()
+      exitVideoRef.current?.pause()
+      setExitVisible(false)
+    }, 520)
+
+    return () => window.clearTimeout(timer)
+  }, [phase])
+
+  const showLoopLayer =
+    phase === 'hero-loop' ||
+    phase === 'hero-exit' ||
+    (phase === 'hero-intro' && loopVisible)
+  const showExitLayer = exitVisible
+  const showSceneImage = phase === 'scene-image' && Boolean(sceneImageSrc)
 
   return (
     <div
       className={styles.backdrop}
-      data-scene-backdrop={sceneId}
-      data-backdrop-status={
-        usingDedicatedLoop ? 'webm-looping' : webmSrc ? 'webm-intro' : 'standby'
-      }
+      data-backdrop-phase={phase}
       aria-hidden="true"
     >
-      {webmSrc && !isIntroReleased ? (
+      {/* Capa intro (10s): se desmonta al completar el relevo para liberar VRAM */}
+      {introWebmSrc && !introReleased ? (
         <video
-          ref={primaryVideoRef}
-          className={styles.video}
-          style={{ opacity }}
+          ref={introVideoRef}
+          className={styles.media}
           muted
-          loop={shouldUseNativeLoop}
           playsInline
           preload="auto"
           poster={posterSrc}
         >
-          <source src={webmSrc} type="video/webm" />
+          <source src={introWebmSrc} type="video/webm" />
         </video>
       ) : null}
 
+      {/* Capa loop continuo del Hero (5s) */}
       {loopWebmSrc ? (
         <video
           ref={loopVideoRef}
-          className={`${styles.video} ${styles.loopVideo} ${
-            usingDedicatedLoop ? styles.loopVisible : ''
+          className={`${styles.media} ${styles.loopLayer} ${
+            showLoopLayer ? styles.visible : ''
           }`}
-          style={{ opacity: usingDedicatedLoop ? opacity : 0 }}
           muted
           loop
           playsInline
@@ -327,6 +417,33 @@ export function SceneBackdrop({
         >
           <source src={loopWebmSrc} type="video/webm" />
         </video>
+      ) : null}
+
+      {/* Capa de salida (3s): el personaje se retira al navegar hacia 02 /LOCATIONS */}
+      {exitWebmSrc ? (
+        <video
+          ref={exitVideoRef}
+          className={`${styles.media} ${styles.exitLayer} ${
+            showExitLayer ? styles.visibleFast : ''
+          }`}
+          muted
+          playsInline
+          preload="metadata"
+        >
+          <source src={exitWebmSrc} type="video/webm" />
+        </video>
+      ) : null}
+
+      {/* Capa de imagen de fondo para 02 /LOCATIONS (provisional hasta cargar su WebM) */}
+      {sceneImageSrc ? (
+        <img
+          src={sceneImageSrc}
+          alt=""
+          className={`${styles.media} ${styles.imageLayer} ${
+            showSceneImage ? styles.imageVisible : ''
+          }`}
+          decoding="async"
+        />
       ) : null}
     </div>
   )
