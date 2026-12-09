@@ -5,6 +5,7 @@ import { HeroCore } from '../../components/HeroCore'
 import { DestinationsPanel } from '../../components/DestinationsPanel'
 import { DestinationModal } from '../../components/DestinationModal'
 import { RedSphereMapModal } from '../../components/RedSphereMapModal'
+import { TrailerModal } from '../../components/TrailerModal'
 import { RedSphereWidget } from '../../components/RedSphereWidget'
 import {
   createAlphabetDecodeTimeline,
@@ -44,6 +45,7 @@ export function HeroScene({
   const onCompleteRef = useRef(onSequenceComplete)
   const [selectedDestination, setSelectedDestination] = useState<DestinationItem | null>(null)
   const [isMapOpen, setIsMapOpen] = useState(false)
+  const [isTrailerOpen, setIsTrailerOpen] = useState(false)
 
   const handleOpenDestination = (destinationId: string) => {
     const found = DESTINATION_ITEMS.find((item) => item.id === destinationId) ?? null
@@ -369,7 +371,7 @@ export function HeroScene({
       <div className={styles.middleBand}>
         <HeroCore
           onEnterSphere={() => onNavigateScene('locations')}
-          onWatchTrailer={() => onNavigateScene('lore')}
+          onWatchTrailer={() => setIsTrailerOpen(true)}
         />
       </div>
 
@@ -389,6 +391,11 @@ export function HeroScene({
       <RedSphereMapModal
         isOpen={!isExiting && isMapOpen}
         onClose={() => setIsMapOpen(false)}
+      />
+
+      <TrailerModal
+        isOpen={!isExiting && isTrailerOpen}
+        onClose={() => setIsTrailerOpen(false)}
       />
     </div>
   )

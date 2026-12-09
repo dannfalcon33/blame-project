@@ -58,9 +58,8 @@ export function HudButton({
     if (!el) return
 
     const updateSize = () => {
-      const rect = el.getBoundingClientRect()
-      const w = Math.round(rect.width)
-      const h = Math.round(rect.height)
+      const w = el.offsetWidth
+      const h = el.offsetHeight
       if (w > 0 && h > 0) {
         setSize((prev) => (prev.width === w && prev.height === h ? prev : { width: w, height: h }))
       }

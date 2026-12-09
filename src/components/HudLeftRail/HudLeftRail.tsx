@@ -22,8 +22,8 @@ export function HudLeftRail({ isScanning = true }: HudLeftRailProps) {
     if (!track || !scanner) return
 
     const measure = () => {
-      const trackH = track.getBoundingClientRect().height
-      const scannerH = scanner.getBoundingClientRect().height
+      const trackH = track.clientHeight
+      const scannerH = scanner.offsetHeight
       const nextTravel = Math.max(40, Math.round(trackH - scannerH))
       setTravelPx(nextTravel)
     }

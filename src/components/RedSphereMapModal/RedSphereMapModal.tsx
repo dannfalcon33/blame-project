@@ -134,9 +134,8 @@ export function RedSphereMapModal({ isOpen, onClose }: RedSphereMapModalProps) {
     if (!el) return
 
     const measure = () => {
-      const rect = el.getBoundingClientRect()
-      const w = Math.round(rect.width)
-      const h = Math.round(rect.height)
+      const w = el.offsetWidth
+      const h = el.offsetHeight
       if (w > 0 && h > 0) {
         setSize((prev) => (prev.width === w && prev.height === h ? prev : { width: w, height: h }))
       }
@@ -180,9 +179,10 @@ export function RedSphereMapModal({ isOpen, onClose }: RedSphereMapModalProps) {
       controller = createRedSphereMapScene(canvas)
 
       const syncSize = () => {
-        const rect = wrap.getBoundingClientRect()
-        if (rect.width > 0 && rect.height > 0 && controller) {
-          const nodes = controller.resize(rect.width, rect.height)
+        const w = wrap.clientWidth
+        const h = wrap.clientHeight
+        if (w > 0 && h > 0 && controller) {
+          const nodes = controller.resize(w, h)
           setProjectedNodes(nodes)
         }
       }

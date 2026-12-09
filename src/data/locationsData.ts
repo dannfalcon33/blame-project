@@ -18,7 +18,7 @@ export const LOCATIONS_CONTENT = {
   headlineAccent: 'MEGASTRUCTURE',
   description:
     'Spanning thousands of kilometers of self-replicating steel, forgotten transit bridges, and silent vertical shafts, every sector shifts beyond human mapping.',
-  primaryCta: 'SCAN ACTIVE SECTORS',
+  primaryCta: 'ABOUT LORE',
   secondaryCta: 'BACK TO EXPLORE',
 } as const
 
@@ -66,7 +66,7 @@ export const TARGET_SECTORS: TargetSector[] = [
     sectorTag: '// CORE OBJECTIVE 05',
     title: 'CENTRAL RED SPHERE',
     coordinates: 'COORD: 000.0000°X 999.9999°Z',
-    imageSrc: '/media/webm/hero-background-poster.webp',
+    imageSrc: getDestinationImage('red-sphere-location'),
     isSpecial: true,
   },
 ]
