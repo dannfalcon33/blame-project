@@ -1,0 +1,324 @@
+@layer components {
+  .overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 92;
+    display: grid;
+    place-items: center;
+    padding: clamp(0.75rem, 2vw, 1.85rem);
+    background:
+      radial-gradient(
+        ellipse 78% 72% at 50% 50%,
+        rgba(46, 6, 12, 0.34) 0%,
+        rgba(3, 4, 7, 0.9) 74%,
+        rgba(2, 3, 5, 0.96) 100%
+      );
+    backdrop-filter: blur(4px);
+  }
+
+  /* Modal más grande para albergar el mapa 3D completo de la Red Esfera */
+  .dialog {
+    position: relative;
+    width: min(94vw, clamp(22rem, 86vw, 76rem));
+    height: min(86dvh, clamp(24rem, 82dvh, 52rem));
+    display: flex;
+    filter: drop-shadow(0 0 32px rgba(235, 28, 38, 0.32));
+  }
+
+  .laserSvg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    overflow: visible;
+    z-index: 4;
+  }
+
+  .dialogFill {
+    fill: rgba(7, 5, 8, 0.94);
+  }
+
+  .laserBase {
+    fill: none;
+    stroke: rgba(235, 28, 38, 0.68);
+    stroke-width: 1.5;
+  }
+
+  .laserBeamGlow,
+  .laserBeamCore {
+    fill: none;
+    stroke-linecap: round;
+    stroke-dasharray: var(--modal-beam, 420) var(--modal-gap, 2200);
+    stroke-dashoffset: 0;
+    animation: radarBorderOrbit 3.6s linear infinite;
+  }
+
+  .laserBeamGlow {
+    stroke: var(--color-red-bright);
+    stroke-width: 3.6;
+  }
+
+  .laserBeamCore {
+    stroke: #ffa1a8;
+    stroke-width: 1.4;
+  }
+
+  @keyframes radarBorderOrbit {
+    from {
+      stroke-dashoffset: 0;
+    }
+    to {
+      stroke-dashoffset: calc(var(--modal-perimeter, 2620) * -1);
+    }
+  }
+
+  .inner {
+    position: relative;
+    z-index: 5;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    clip-path: polygon(
+      var(--modal-cut, 22px) 0,
+      calc(100% - var(--modal-cut, 22px)) 0,
+      100% var(--modal-cut, 22px),
+      100% calc(100% - var(--modal-cut, 22px)),
+      calc(100% - var(--modal-cut, 22px)) 100%,
+      var(--modal-cut, 22px) 100%,
+      0 calc(100% - var(--modal-cut, 22px)),
+      0 var(--modal-cut, 22px)
+    );
+  }
+
+  /* Lienzo Three.js ocupando todo el modal (sin interacción de arrastre/rotación) */
+  .radarViewport {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    user-select: none;
+    background:
+      radial-gradient(
+        ellipse 64% 58% at 62% 46%,
+        rgba(120, 10, 18, 0.22) 0%,
+        rgba(14, 7, 10, 0.72) 55%,
+        rgba(5, 4, 6, 0.96) 100%
+      );
+  }
+
+  .canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .radarScanlines {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.16;
+    background-image: repeating-linear-gradient(
+      to bottom,
+      rgba(255, 40, 56, 0.22) 0px,
+      rgba(255, 40, 56, 0.22) 1px,
+      transparent 1px,
+      transparent 4px
+    );
+  }
+
+  .radarVignette {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(
+      ellipse 88% 82% at 50% 50%,
+      transparent 55%,
+      rgba(4, 3, 5, 0.72) 100%
+    );
+  }
+
+  /* Etiquetas proyectadas sobre las 5 ubicaciones 3D */
+  .markersLayer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .marker {
+    position: absolute;
+    transform: translate(12px, -118%);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .markerCore {
+    transform: translate(-50%, -175%);
+  }
+
+  .markerLead {
+    width: clamp(10px, 1.2vw, 18px);
+    height: 1px;
+    background: linear-gradient(
+      90deg,
+      var(--color-red-bright),
+      rgba(255, 39, 54, 0.25)
+    );
+    box-shadow: 0 0 6px var(--color-red-glow);
+  }
+
+  .markerCore .markerLead {
+    display: none;
+  }
+
+  .markerTag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.25rem 0.55rem;
+    background: rgba(10, 6, 8, 0.82);
+    border: 1px solid rgba(255, 39, 54, 0.48);
+    box-shadow: 0 0 14px rgba(235, 28, 38, 0.24);
+  }
+
+  .markerCore .markerTag {
+    border-color: var(--color-red-bright);
+    background: rgba(44, 7, 11, 0.88);
+    box-shadow: 0 0 20px rgba(255, 39, 54, 0.42);
+  }
+
+  .markerIndex {
+    font-family: var(--font-mono);
+    font-size: clamp(0.58rem, 0.65vw, 0.74rem);
+    font-weight: 500;
+    color: var(--color-red-bright);
+    text-shadow: 0 0 8px var(--color-red-glow);
+  }
+
+  .markerText {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.1;
+  }
+
+  .markerLabel {
+    font-family: var(--font-ui);
+    font-size: clamp(0.6rem, 0.68vw, 0.78rem);
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: var(--color-text-primary);
+    white-space: nowrap;
+  }
+
+  .markerSector {
+    font-family: var(--font-mono);
+    font-size: clamp(0.48rem, 0.5vw, 0.58rem);
+    letter-spacing: 0.1em;
+    color: var(--color-text-muted);
+    white-space: nowrap;
+  }
+
+  /* Cabecera HUD superior izquierda */
+  .hudHeader {
+    position: absolute;
+    top: clamp(1rem, 2.2vh, 1.75rem);
+    left: clamp(1.2rem, 2.4vw, 2.1rem);
+    z-index: 6;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    pointer-events: none;
+  }
+
+  .hudEyebrowRow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+  }
+
+  .liveDot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--color-red-bright);
+    box-shadow: 0 0 10px var(--color-red-glow-intense);
+    animation: radarDotBlink 2.4s ease-in-out infinite;
+  }
+
+  @keyframes radarDotBlink {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.25;
+    }
+  }
+
+  .hudEyebrow {
+    font-family: var(--font-mono);
+    font-size: var(--fs-hud-xs);
+    letter-spacing: 0.16em;
+    color: var(--color-red-bright);
+    text-shadow: 0 0 10px rgba(235, 28, 38, 0.5);
+  }
+
+  .hudTitle {
+    font-family: var(--font-display);
+    font-size: clamp(1.05rem, 1.65vw, 1.6rem);
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    color: var(--color-text-primary);
+    text-shadow: 0 2px 16px rgba(0, 0, 0, 0.85);
+  }
+
+  /* Leyenda inferior izquierda */
+  .routeLegend {
+    position: absolute;
+    left: clamp(1.2rem, 2.4vw, 2.1rem);
+    bottom: clamp(1.1rem, 2.4vh, 1.85rem);
+    z-index: 6;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-family: var(--font-mono);
+    font-size: var(--fs-hud-xs);
+    letter-spacing: 0.14em;
+    color: var(--color-text-muted);
+    pointer-events: none;
+  }
+
+  .legendLine {
+    width: 24px;
+    height: 2px;
+    background: linear-gradient(90deg, var(--color-red-core), #ff8a92);
+    box-shadow: 0 0 8px var(--color-red-glow);
+  }
+
+  /* Esquina inferior derecha: botón cerrar (gris -> hover rojo) */
+  .closeCorner {
+    position: absolute;
+    right: clamp(1.1rem, 2.2vw, 1.9rem);
+    bottom: clamp(1rem, 2vh, 1.65rem);
+    z-index: 7;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .laserBeamGlow,
+    .laserBeamCore,
+    .liveDot {
+      animation: none;
+    }
+  }
+
+  @media (max-width: 720px) {
+    .routeLegend {
+      display: none;
+    }
+
+    .markerSector {
+      display: none;
+    }
+  }
+}

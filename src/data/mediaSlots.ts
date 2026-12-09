@@ -2,54 +2,55 @@ export type SceneId = 'explore' | 'locations' | 'lore' | 'about'
 
 export interface SceneMediaSlot {
   sceneId: SceneId
-  /** Ruta pública del video intro dentro de public/media/webm/ */
-  expectedWebmPath?: string
+  /** Video intro al entrar en la escena (reproduce 1 vez y releva al loop) */
+  introWebmPath?: string
   /** Clip WebM dedicado solo al bucle continuo */
   loopWebmPath?: string
-  /** Clip WebM de salida al abandonar esta escena (ej. personaje retirándose 3s) */
+  /** Clip WebM de salida al abandonar esta escena hacia otra sección */
   exitWebmPath?: string
   /** Segundo exacto del clip de salida en el que se retrae el contenido HUD */
   exitRetractAtSeconds?: number
-  /** Imagen de fondo provisional mientras se crea el WebM de esta escena */
-  backgroundImagePath?: string
-  /** Activar cuando el recurso multimedia ya esté disponible */
-  enabled: boolean
+  /** Poster / imagen de apoyo instantánea mientras arranca el primer frame */
   posterPath?: string
+  /** Activar cuando los recursos de la escena estén listos */
+  enabled: boolean
   playbackRate?: number
-  /** Segundo exacto en el que dispara la aparición del Hero en el intro inicial */
+  /** Segundo exacto del video intro en el que inicia la coreografía de contenido */
   revealAtSeconds?: number
-  /** Segundo de reinicio si solo existe 1 video (fallback) */
-  loopStartSeconds?: number
 }
 
 /**
- * Registro central de fondos (WebM e imágenes provisionales) por escena.
+ * Registro central de videos WebM (intro, loop y salida) por escena.
  */
 export const SCENE_WEBM_SLOTS: Record<SceneId, SceneMediaSlot> = {
   explore: {
     sceneId: 'explore',
-    expectedWebmPath: '/media/webm/hero-background-frame.webm',
+    introWebmPath: '/media/webm/hero-background-frame.webm',
     loopWebmPath: '/media/webm/hero-loop.webm',
     exitWebmPath: '/media/webm/hero-background-end.webm',
-    exitRetractAtSeconds: 1.5,
     posterPath: '/media/webm/hero-background-poster.webp',
     enabled: true,
     revealAtSeconds: 4,
+    exitRetractAtSeconds: 1.5,
   },
   locations: {
     sceneId: 'locations',
-    expectedWebmPath: '/media/webm/locations.webm',
-    backgroundImagePath: '/media/backgrounds/background-explore.webp',
+    introWebmPath: '/media/webm/background-explore-frame.webm',
+    loopWebmPath: '/media/webm/background-explore-frame-loop.webm',
+    exitWebmPath: '/media/webm/background-explore-frame-end.webm',
+    posterPath: '/media/backgrounds/background-explore.webp',
     enabled: true,
+    revealAtSeconds: 3,
+    exitRetractAtSeconds: 1.5,
   },
   lore: {
     sceneId: 'lore',
-    expectedWebmPath: '/media/webm/lore.webm',
+    introWebmPath: '/media/webm/lore.webm',
     enabled: false,
   },
   about: {
     sceneId: 'about',
-    expectedWebmPath: '/media/webm/about.webm',
+    introWebmPath: '/media/webm/about.webm',
     enabled: false,
   },
 }

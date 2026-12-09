@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { useGSAP } from '@gsap/react'
 import { Preloader } from './components/Preloader'
-import { SceneBackdrop, type BackdropPhase } from './components/SceneBackdrop'
+import { SceneBackdrop, type BackdropMode } from './components/SceneBackdrop'
 import { Header } from './components/Header'
 import { HudLeftRail } from './components/HudLeftRail'
 import { SideNav } from './components/SideNav'
@@ -16,36 +16,28 @@ import styles from './App.module.css'
 
 gsap.registerPlugin(useGSAP)
 
+type MountedSceneId = 'explore' | 'locations'
+
 export function App() {
   const hudShellRef = useRef<HTMLDivElement | null>(null)
-  const returnTimerRef = useRef<number | null>(null)
+  const pendingTargetRef = useRef<MountedSceneId | null>(null)
 
   const [activeScene, setActiveScene] = useState<SceneId>('explore')
-  const [mountedScene, setMountedScene] = useState<'explore' | 'locations'>('explore')
+  const [mountedScene, setMountedScene] = useState<MountedSceneId>('explore')
   const [language, setLanguage] = useState<LanguageCode>('EN')
 
   const [isVideoReady, setIsVideoReady] = useState(
     () => !SCENE_WEBM_SLOTS.explore.enabled,
   )
   const [isStageStarted, setIsStageStarted] = useState(false)
-  const [isHeroRevealed, setIsHeroRevealed] = useState(false)
+  const [isSceneRevealed, setIsSceneRevealed] = useState(false)
   const [isSideNavRevealed, setIsSideNavRevealed] = useState(false)
 
-  const [backdropPhase, setBackdropPhase] = useState<BackdropPhase>('hero-intro')
-  const [isHeroExiting, setIsHeroExiting] = useState(false)
-  const [isLocationsExiting, setIsLocationsExiting] = useState(false)
+  const [backdropMode, setBackdropMode] = useState<BackdropMode>('intro')
+  const [isSceneExiting, setIsSceneExiting] = useState(false)
   const [isTransitioning, setIsTransitioning] = useState(false)
 
-  const exploreMedia = SCENE_WEBM_SLOTS.explore
-  const locationsMedia = SCENE_WEBM_SLOTS.locations
-
-  useEffect(() => {
-    return () => {
-      if (returnTimerRef.current !== null) {
-        window.clearTimeout(returnTimerRef.current)
-      }
-    }
-  }, [])
+  const currentMedia = SCENE_WEBM_SLOTS[mountedScene]
 
   // 1. Estado oculto inicial del cascarón persistente (Header, Rail, Footer, SideNav)
   useGSAP(
@@ -152,28 +144,33 @@ export function App() {
     setIsStageStarted(true)
   }, [])
 
-  const handleHeroReveal = useCallback(() => {
-    setIsHeroRevealed(true)
+  // Se dispara a los 4s en Hero y a los 3s en Locations
+  const handleSceneRevealCue = useCallback(() => {
+    setIsSceneRevealed(true)
   }, [])
 
   const handleIntroFinished = useCallback(() => {
-    setBackdropPhase((prev) => (prev === 'hero-intro' ? 'hero-loop' : prev))
+    setBackdropMode((prev) => (prev === 'intro' ? 'loop' : prev))
   }, [])
 
   const handleHeroSequenceComplete = useCallback(() => {
     setIsSideNavRevealed(true)
   }, [])
 
-  // Al segundo 1.5s de hero-background-end.webm: recoge Red Sphere a la derecha y resto a la izquierda
-  const handleHeroExitRetract = useCallback(() => {
-    setIsHeroExiting(true)
+  // Al segundo 1.5s del clip *-end.webm: recoge el contenido de la escena actual
+  const handleExitRetractCue = useCallback(() => {
+    setIsSceneExiting(true)
   }, [])
 
-  // Al finalizar hero-background-end.webm (3s): muestra fondo de 02 /LOCATIONS y monta LocationsScene
-  const handleHeroExitComplete = useCallback(() => {
-    setBackdropPhase('scene-image')
-    setMountedScene('locations')
-    setIsHeroExiting(false)
+  // Al finalizar el clip *-end.webm: monta la escena destino y arranca su *-frame.webm desde 0s
+  const handleExitComplete = useCallback(() => {
+    const nextScene = pendingTargetRef.current ?? 'explore'
+    pendingTargetRef.current = null
+
+    setMountedScene(nextScene)
+    setBackdropMode('intro')
+    setIsSceneRevealed(false)
+    setIsSceneExiting(false)
     setIsTransitioning(false)
   }, [])
 
@@ -181,35 +178,20 @@ export function App() {
     (target: SceneId) => {
       if (isTransitioning) return
 
-      // Navegación 01 // EXPLORE -> 02 /LOCATIONS (con hero-background-end.webm 3s y retracción al 1.5s)
-      if (target === 'locations' && mountedScene === 'explore') {
-        setActiveScene('locations')
+      // Navegación con ciclo completo *-end.webm -> retracción 1.5s -> nueva escena *-frame.webm
+      if (
+        (target === 'explore' || target === 'locations') &&
+        target !== mountedScene
+      ) {
+        pendingTargetRef.current = target
+        setActiveScene(target)
         setIsTransitioning(true)
         setIsSideNavRevealed(true)
-        setBackdropPhase('hero-exit')
+        setBackdropMode('exit')
         return
       }
 
-      // Regreso 02 /LOCATIONS -> 01 // EXPLORE
-      if (target === 'explore' && mountedScene === 'locations') {
-        setActiveScene('explore')
-        setIsTransitioning(true)
-        setIsLocationsExiting(true)
-
-        if (returnTimerRef.current !== null) {
-          window.clearTimeout(returnTimerRef.current)
-        }
-        returnTimerRef.current = window.setTimeout(() => {
-          setBackdropPhase('hero-loop')
-          setMountedScene('explore')
-          setIsLocationsExiting(false)
-          setIsHeroRevealed(true)
-          setIsTransitioning(false)
-        }, 560)
-        return
-      }
-
-      // Opciones 03 LORE / 04 ABOUT (actualiza selección del menú mientras se construyen sus escenas)
+      // Opciones 03 LORE / 04 ABOUT (actualiza selección mientras se crean sus escenas)
       setActiveScene(target)
     },
     [isTransitioning, mountedScene],
@@ -223,22 +205,23 @@ export function App() {
         onComplete={handlePreloaderComplete}
       />
 
-      {/* Capa 0: Controlador unificado de fondos (intro WebM -> loop WebM -> exit WebM 3s -> imagen 02 Locations) */}
+      {/* Capa 0: Ciclo genérico de 3 WebM por escena (key={mountedScene} libera 100% VRAM al cambiar) */}
       <SceneBackdrop
-        phase={backdropPhase}
-        introWebmSrc={exploreMedia.expectedWebmPath}
-        loopWebmSrc={exploreMedia.loopWebmPath}
-        exitWebmSrc={exploreMedia.exitWebmPath}
-        sceneImageSrc={locationsMedia.backgroundImagePath}
-        posterSrc={exploreMedia.posterPath}
+        key={mountedScene}
+        sceneId={mountedScene}
+        mode={backdropMode}
+        introWebmSrc={currentMedia.introWebmPath}
+        loopWebmSrc={currentMedia.loopWebmPath}
+        exitWebmSrc={currentMedia.exitWebmPath}
+        posterSrc={currentMedia.posterPath}
         isStarted={isStageStarted}
-        revealAtSeconds={exploreMedia.revealAtSeconds ?? 4}
-        exitRetractAtSeconds={exploreMedia.exitRetractAtSeconds ?? 1.5}
-        onMediaReady={handleMediaReady}
-        onHeroRevealCue={handleHeroReveal}
+        revealAtSeconds={currentMedia.revealAtSeconds ?? 3}
+        exitRetractAtSeconds={currentMedia.exitRetractAtSeconds ?? 1.5}
+        onMediaReady={mountedScene === 'explore' ? handleMediaReady : undefined}
+        onRevealCue={handleSceneRevealCue}
         onIntroFinished={handleIntroFinished}
-        onExitRetractCue={handleHeroExitRetract}
-        onExitComplete={handleHeroExitComplete}
+        onExitRetractCue={handleExitRetractCue}
+        onExitComplete={handleExitComplete}
       />
 
       {/* Capa 1: Atmósfera direccional de contraste */}
@@ -253,19 +236,20 @@ export function App() {
         <div className={styles.stageBody}>
           {mountedScene === 'explore' ? (
             <HeroScene
-              isRevealed={isHeroRevealed}
-              isExiting={isHeroExiting}
+              isRevealed={isSceneRevealed}
+              isExiting={isSceneExiting}
               onNavigateScene={handleNavigateScene}
               onSequenceComplete={handleHeroSequenceComplete}
             />
           ) : (
             <LocationsScene
-              isExiting={isLocationsExiting}
+              isRevealed={isSceneRevealed}
+              isExiting={isSceneExiting}
               onBackToExplore={() => handleNavigateScene('explore')}
             />
           )}
 
-          {/* Menú lateral derecho persistente anclado sobre el costado derecho */}
+          {/* Menú lateral derecho persistente */}
           <div className={styles.persistentSideNav}>
             <SideNav
               activeScene={activeScene}

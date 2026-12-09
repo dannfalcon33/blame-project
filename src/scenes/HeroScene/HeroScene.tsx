@@ -1,8 +1,10 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import gsap from 'gsap'
 import { useGSAP } from '@gsap/react'
 import { HeroCore } from '../../components/HeroCore'
 import { DestinationsPanel } from '../../components/DestinationsPanel'
+import { DestinationModal } from '../../components/DestinationModal'
+import { RedSphereMapModal } from '../../components/RedSphereMapModal'
 import { RedSphereWidget } from '../../components/RedSphereWidget'
 import {
   createAlphabetDecodeTimeline,
@@ -10,7 +12,7 @@ import {
   createTvTuneTimeline,
   createTypewriterTimeline,
 } from '../../animations/hudChoreography'
-import { HERO_CONTENT } from '../../data/heroData'
+import { DESTINATION_ITEMS, HERO_CONTENT, type DestinationItem } from '../../data/heroData'
 import type { SceneId } from '../../data/mediaSlots'
 import styles from './HeroScene.module.css'
 
@@ -40,6 +42,13 @@ export function HeroScene({
 }: HeroSceneProps) {
   const sceneRef = useRef<HTMLDivElement | null>(null)
   const onCompleteRef = useRef(onSequenceComplete)
+  const [selectedDestination, setSelectedDestination] = useState<DestinationItem | null>(null)
+  const [isMapOpen, setIsMapOpen] = useState(false)
+
+  const handleOpenDestination = (destinationId: string) => {
+    const found = DESTINATION_ITEMS.find((item) => item.id === destinationId) ?? null
+    setSelectedDestination(found)
+  }
 
   useGSAP(() => {
     onCompleteRef.current = onSequenceComplete
@@ -366,11 +375,21 @@ export function HeroScene({
 
       <div className={styles.bottomDock}>
         <DestinationsPanel
-          onSelectDestination={() => onNavigateScene('locations')}
-          onViewMap={() => onNavigateScene('locations')}
+          onSelectDestination={handleOpenDestination}
+          onViewMap={() => setIsMapOpen(true)}
         />
         <RedSphereWidget animateIdle={!isExiting} />
       </div>
+
+      <DestinationModal
+        destination={isExiting ? null : selectedDestination}
+        onClose={() => setSelectedDestination(null)}
+      />
+
+      <RedSphereMapModal
+        isOpen={!isExiting && isMapOpen}
+        onClose={() => setIsMapOpen(false)}
+      />
     </div>
   )
 }

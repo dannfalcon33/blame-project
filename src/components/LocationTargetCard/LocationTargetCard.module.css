@@ -1,0 +1,462 @@
+@layer components {
+  /* Contenedor invisible (sin marco, sin fondo, sin borde exterior) y más grande */
+  .card {
+    position: relative;
+    width: clamp(22rem, 32vw, 31.5rem);
+    flex-shrink: 0;
+    background: transparent;
+    border: 0;
+  }
+
+  .specialMode .previewBox {
+    border-color: rgba(235, 28, 38, 0.45);
+    box-shadow: 0 0 24px rgba(235, 28, 38, 0.22);
+  }
+
+  .inner {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: clamp(0.85rem, 1.5vh, 1.2rem);
+    padding: 0;
+  }
+
+  /* =========================================================================
+     VISOR SUPERIOR DE IMAGEN + INTERFERENCIA TV CADA 6 SEGUNDOS
+     ========================================================================= */
+  .previewBox {
+    position: relative;
+    width: 100%;
+    height: clamp(12.2rem, 32vh, 19.5rem);
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background-color: #07090d;
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.6);
+    transition:
+      border-color var(--dur-hover) var(--ease-hud),
+      box-shadow var(--dur-hover) var(--ease-hud);
+  }
+
+  .imageStage {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .previewImage {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    filter: saturate(0.9) contrast(1.1) brightness(0.9);
+    animation: tvInterference6s 6s linear infinite;
+  }
+
+  .scanlines {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.2;
+    background-image: repeating-linear-gradient(
+      to bottom,
+      rgba(255, 255, 255, 0.16) 0px,
+      rgba(255, 255, 255, 0.16) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+  }
+
+  .tvGlitchFlash {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0;
+    background:
+      repeating-linear-gradient(
+        to bottom,
+        rgba(255, 39, 54, 0.24) 0px,
+        rgba(255, 255, 255, 0.28) 2px,
+        transparent 2px,
+        transparent 5px
+      );
+    mix-blend-mode: screen;
+    animation: tvNoiseBurst6s 6s linear infinite;
+  }
+
+  /* Interferencia / sintonización de TV exactamente cada 6s */
+  @keyframes tvInterference6s {
+    0%,
+    93.2%,
+    100% {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1.01);
+      filter: saturate(0.9) contrast(1.1) brightness(0.9);
+    }
+    94% {
+      opacity: 0.28;
+      transform: translate3d(-5px, 1px, 0) scale(1.03);
+      filter: brightness(2.2) contrast(1.9) saturate(0.35);
+    }
+    95.2% {
+      opacity: 0.94;
+      transform: translate3d(4px, -1px, 0) scale(1.02);
+      filter: brightness(1.5) contrast(1.45);
+    }
+    96.4% {
+      opacity: 0.18;
+      transform: translate3d(-4px, 0, 0) scale(1.04);
+      filter: brightness(2.35) contrast(1.95) saturate(0.25);
+    }
+    97.6% {
+      opacity: 0.96;
+      transform: translate3d(2px, 0, 0) scale(1.01);
+      filter: brightness(1.35) contrast(1.25);
+    }
+    98.8% {
+      opacity: 0.54;
+      transform: translate3d(-1px, 0, 0) scale(1.01);
+      filter: brightness(1.45) contrast(1.3);
+    }
+  }
+
+  @keyframes tvNoiseBurst6s {
+    0%,
+    93.2%,
+    100% {
+      opacity: 0;
+    }
+    94.2% {
+      opacity: 0.72;
+    }
+    95.6% {
+      opacity: 0.18;
+    }
+    96.8% {
+      opacity: 0.65;
+    }
+    98.5% {
+      opacity: 0.22;
+    }
+  }
+
+  .imageVignette {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      linear-gradient(
+        to bottom,
+        rgba(6, 8, 12, 0.72) 0%,
+        transparent 28%,
+        transparent 72%,
+        rgba(6, 8, 12, 0.76) 100%
+      );
+  }
+
+  /* L-brackets de las 4 esquinas del visor */
+  .corner {
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    z-index: 3;
+    pointer-events: none;
+  }
+
+  .cornerTL {
+    top: 6px;
+    left: 6px;
+    border-top: 1.5px solid var(--color-red-bright);
+    border-left: 1.5px solid var(--color-red-bright);
+    box-shadow: -1px -1px 6px rgba(255, 39, 54, 0.5);
+  }
+
+  .cornerTR {
+    top: 6px;
+    right: 6px;
+    border-top: 1.5px solid rgba(255, 255, 255, 0.45);
+    border-right: 1.5px solid rgba(255, 255, 255, 0.45);
+  }
+
+  .cornerBL {
+    bottom: 6px;
+    left: 6px;
+    border-bottom: 1.5px solid rgba(255, 255, 255, 0.45);
+    border-left: 1.5px solid rgba(255, 255, 255, 0.45);
+  }
+
+  .cornerBR {
+    bottom: 6px;
+    right: 6px;
+    border-bottom: 1.5px solid var(--color-red-bright);
+    border-right: 1.5px solid var(--color-red-bright);
+  }
+
+  .previewTopBar {
+    position: absolute;
+    top: 0.6rem;
+    left: 0.85rem;
+    right: 0.85rem;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .previewCode {
+    font-family: var(--font-mono);
+    font-size: clamp(0.56rem, 0.58vw, 0.7rem);
+    letter-spacing: 0.12em;
+    color: rgba(236, 238, 242, 0.9);
+    text-shadow: 0 1px 8px rgba(0, 0, 0, 0.95);
+  }
+
+  .counter {
+    font-family: var(--font-mono);
+    font-size: clamp(0.66rem, 0.7vw, 0.84rem);
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 1px 8px rgba(0, 0, 0, 0.95);
+  }
+
+  .counterCurrent {
+    color: var(--color-red-bright);
+    text-shadow: 0 0 8px var(--color-red-glow);
+  }
+
+  .counterSep {
+    color: var(--color-text-secondary);
+  }
+
+  /* =========================================================================
+     BLOQUE DE TELEMETRÍA Y TÍTULO DEL SECTOR (FLOTANTE SIN FONDO)
+     ========================================================================= */
+  .infoBlock {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    padding-top: 0.15rem;
+  }
+
+  .typedSlot {
+    display: inline-grid;
+    align-items: baseline;
+  }
+
+  .ghost,
+  .live {
+    grid-area: 1 / 1;
+  }
+
+  .ghost {
+    visibility: hidden;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  .sectorTag {
+    font-family: var(--font-mono);
+    font-size: clamp(0.6rem, 0.6vw, 0.74rem);
+    letter-spacing: 0.16em;
+    color: var(--color-red-bright);
+    text-shadow:
+      0 0 10px rgba(235, 28, 38, 0.55),
+      0 2px 10px rgba(0, 0, 0, 0.95);
+  }
+
+  .titleRow {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+  }
+
+  .targetTitle {
+    font-family: var(--font-display);
+    font-size: clamp(1.05rem, 1.35vw, 1.55rem);
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    line-height: 1.12;
+    color: var(--color-text-primary);
+    text-transform: uppercase;
+    text-shadow: 0 2px 18px rgba(0, 0, 0, 0.92);
+  }
+
+  .specialMode .targetTitle {
+    color: #ffffff;
+    text-shadow:
+      0 0 16px rgba(255, 39, 54, 0.62),
+      0 2px 18px rgba(0, 0, 0, 0.95);
+  }
+
+  .coordText {
+    font-family: var(--font-mono);
+    font-size: clamp(0.54rem, 0.56vw, 0.68rem);
+    letter-spacing: 0.06em;
+    color: var(--color-text-secondary);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.95);
+  }
+
+  .caret {
+    display: inline-block;
+    width: 0.45em;
+    height: 0.92em;
+    margin-left: 2px;
+    vertical-align: -0.1em;
+    background-color: var(--color-red-bright);
+    box-shadow: 0 0 6px var(--color-red-glow-intense);
+    opacity: 0;
+  }
+
+  /* =========================================================================
+     BOTONES HUD: GRIS EN REPOSO -> ROJO LÁSER EN HOVER (ESTILO CTA)
+     ========================================================================= */
+  .controls {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(0.5rem, 0.95vh, 0.8rem);
+    padding-top: 0.15rem;
+  }
+
+  .hudActionBtn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.55rem;
+    height: clamp(2.4rem, 4.5vh, 3.05rem);
+    background: rgba(16, 19, 24, 0.8);
+    border: 1px solid rgba(255, 255, 255, 0.34);
+    color: var(--color-text-primary);
+    clip-path: polygon(
+      8px 0,
+      calc(100% - 8px) 0,
+      100% 8px,
+      100% calc(100% - 8px),
+      calc(100% - 8px) 100%,
+      8px 100%,
+      0 calc(100% - 8px),
+      0 8px
+    );
+    transition:
+      background-color var(--dur-hover) var(--ease-hud),
+      border-color var(--dur-hover) var(--ease-hud),
+      color var(--dur-hover) var(--ease-hud),
+      box-shadow var(--dur-hover) var(--ease-hud),
+      transform var(--dur-micro) var(--ease-hud);
+  }
+
+  .hudActionBtn::after {
+    content: '';
+    position: absolute;
+    inset: 2px;
+    border: 1px solid transparent;
+    pointer-events: none;
+    transition: border-color var(--dur-hover) var(--ease-hud);
+  }
+
+  .hudActionBtn:hover,
+  .hudActionBtn:focus-visible {
+    background: rgba(120, 12, 19, 0.54);
+    border-color: var(--color-red-bright);
+    color: #ffffff;
+    box-shadow:
+      inset 0 0 18px rgba(255, 39, 54, 0.38),
+      0 0 16px rgba(235, 28, 38, 0.48);
+  }
+
+  .hudActionBtn:hover::after,
+  .hudActionBtn:focus-visible::after {
+    border-color: rgba(255, 86, 97, 0.74);
+  }
+
+  .hudActionBtn:active {
+    transform: scale(0.985);
+  }
+
+  .destineBtn {
+    width: 100%;
+    font-family: var(--font-ui);
+    font-size: clamp(0.72rem, 0.78vw, 0.92rem);
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    cursor: default;
+  }
+
+  .destineBtn:active {
+    transform: none;
+  }
+
+  .btnBracket {
+    color: rgba(255, 255, 255, 0.38);
+    font-family: var(--font-mono);
+    font-weight: 400;
+    transition: color var(--dur-hover) var(--ease-hud);
+  }
+
+  .destineBtn:hover .btnBracket,
+  .destineBtn:focus-visible .btnBracket {
+    color: var(--color-red-bright);
+  }
+
+  .btnLabel {
+    transition: text-shadow var(--dur-hover) var(--ease-hud);
+  }
+
+  .destineBtn:hover .btnLabel,
+  .destineBtn:focus-visible .btnLabel {
+    text-shadow: 0 0 10px rgba(255, 65, 78, 0.7);
+  }
+
+  .arrowsRow {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: clamp(0.5rem, 0.85vw, 0.85rem);
+  }
+
+  .arrowBtn {
+    width: 100%;
+  }
+
+  .arrowBtn svg {
+    width: clamp(1.25rem, 1.55vw, 1.55rem);
+    height: auto;
+    color: rgba(236, 238, 242, 0.78);
+    transition:
+      color var(--dur-hover) var(--ease-hud),
+      transform var(--dur-micro) var(--ease-hud),
+      filter var(--dur-hover) var(--ease-hud);
+  }
+
+  .arrowBtn:hover svg,
+  .arrowBtn:focus-visible svg {
+    color: #ffffff;
+    filter: drop-shadow(0 0 6px var(--color-red-glow-intense));
+  }
+
+  .arrowBtn:first-child:hover svg {
+    transform: translateX(-3px);
+  }
+
+  .arrowBtn:last-child:hover svg {
+    transform: translateX(3px);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .previewImage,
+    .tvGlitchFlash {
+      animation: none;
+    }
+  }
+
+  @media (max-width: 1024px) {
+    .card {
+      width: min(100%, 30rem);
+    }
+  }
+}

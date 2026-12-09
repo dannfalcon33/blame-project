@@ -1,55 +1,58 @@
 import { useEffect, useRef, useState } from 'react'
 import styles from './SceneBackdrop.module.css'
 
-export type BackdropPhase =
-  | 'hero-intro'
-  | 'hero-loop'
-  | 'hero-exit'
-  | 'scene-image'
+export type BackdropMode = 'intro' | 'loop' | 'exit'
 
 export interface SceneBackdropProps {
-  /** Fase actual del fondo de escenario */
-  phase: BackdropPhase
-  /** Video intro inicial del Hero (10s) */
+  /** Identificador de la escena actualmente montada */
+  sceneId: string
+  /** Fase actual del ciclo de 3 clips: intro -> loop -> exit */
+  mode: BackdropMode
+  /** Video intro al entrar a la escena */
   introWebmSrc?: string
-  /** Video bucle continuo del Hero (5s) */
+  /** Video loop continuo de la escena */
   loopWebmSrc?: string
-  /** Video de salida al abandonar el Hero hacia 02 /LOCATIONS (3s) */
+  /** Video de salida al abandonar la escena hacia otra opción del menú */
   exitWebmSrc?: string
-  /** Imagen estática provisional para la escena destino (ej. background-explore.webp) */
-  sceneImageSrc?: string
-  /** Poster inicial mientras carga el primer frame */
+  /** Imagen poster instantánea mientras arranca el frame 0 del intro */
   posterSrc?: string
-  /** Arranca la reproducción cuando termina el Preloader */
+  /** Arranca reproducción (false mientras corre el Preloader inicial) */
   isStarted?: boolean
-  /** Segundo del intro en el que aparecen los elementos del Hero */
+  /** Segundo exacto del intro en el que aparece la coreografía del contenido */
   revealAtSeconds?: number
-  /** Segundo del video de salida en el que se retrae el contenido del Hero (1.5s) */
+  /** Segundo exacto del video de salida en el que se recoge el contenido HUD (1.5s) */
   exitRetractAtSeconds?: number
-  /** Notifica al Preloader que el video intro está listo */
+  /** Notifica al Preloader que el primer video está listo */
   onMediaReady?: () => void
-  /** Notifica al alcanzar `revealAtSeconds` (4s) en el intro */
-  onHeroRevealCue?: () => void
-  /** Notifica cuando el intro completa su relevo hacia el loop */
+  /** Dispara la aparición coreografiada del contenido al llegar a `revealAtSeconds` */
+  onRevealCue?: () => void
+  /** Notifica cuando el intro completa el relevo hacia el loop */
   onIntroFinished?: () => void
-  /** Notifica en el segundo 1.5s del video de salida para recoger el contenido del Hero */
+  /** Dispara la retracción del contenido al segundo `exitRetractAtSeconds` del clip de salida */
   onExitRetractCue?: () => void
-  /** Notifica cuando termina el video de salida (3s) para entrar en la escena destino */
+  /** Notifica cuando finaliza el clip de salida para cambiar de escena */
   onExitComplete?: () => void
 }
 
+/**
+ * Controlador genérico del ciclo WebM de 3 clips por escena:
+ * 1) `intro` (*-frame.webm): arranca al 0s, dispara `onRevealCue` (4s en Hero / 3s en Locations),
+ *    precarga diferida del loop y desmonta el intro al completar el fundido para liberar VRAM.
+ * 2) `loop` (*-loop.webm): bucle nativo por hardware sin saltos.
+ * 3) `exit` (*-end.webm): entra sobre el loop, dispara `onExitRetractCue` a 1.5s y `onExitComplete` al terminar.
+ */
 export function SceneBackdrop({
-  phase,
+  sceneId,
+  mode,
   introWebmSrc,
   loopWebmSrc,
   exitWebmSrc,
-  sceneImageSrc,
   posterSrc,
   isStarted = true,
-  revealAtSeconds = 4,
+  revealAtSeconds = 3,
   exitRetractAtSeconds = 1.5,
   onMediaReady,
-  onHeroRevealCue,
+  onRevealCue,
   onIntroFinished,
   onExitRetractCue,
   onExitComplete,
@@ -59,7 +62,7 @@ export function SceneBackdrop({
   const exitVideoRef = useRef<HTMLVideoElement | null>(null)
 
   const onMediaReadyRef = useRef(onMediaReady)
-  const onHeroRevealCueRef = useRef(onHeroRevealCue)
+  const onRevealCueRef = useRef(onRevealCue)
   const onIntroFinishedRef = useRef(onIntroFinished)
   const onExitRetractCueRef = useRef(onExitRetractCue)
   const onExitCompleteRef = useRef(onExitComplete)
@@ -70,13 +73,13 @@ export function SceneBackdrop({
 
   useEffect(() => {
     onMediaReadyRef.current = onMediaReady
-    onHeroRevealCueRef.current = onHeroRevealCue
+    onRevealCueRef.current = onRevealCue
     onIntroFinishedRef.current = onIntroFinished
     onExitRetractCueRef.current = onExitRetractCue
     onExitCompleteRef.current = onExitComplete
-  }, [onMediaReady, onHeroRevealCue, onIntroFinished, onExitRetractCue, onExitComplete])
+  }, [onMediaReady, onRevealCue, onIntroFinished, onExitRetractCue, onExitComplete])
 
-  // 1. Precarga del video intro para alimentar el Preloader
+  // 1. Notificación de disponibilidad del intro para el Preloader
   useEffect(() => {
     const introVideo = introVideoRef.current
     let notified = false
@@ -110,9 +113,9 @@ export function SceneBackdrop({
     }
   }, [introWebmSrc])
 
-  // 2. Fase 'hero-intro': reproduce el intro (0–10s), dispara reveal a los 4s y releva a hero-loop.webm
+  // 2. Fase 'intro': reproduce *-frame.webm, dispara reveal en revealAtSeconds y releva a *-loop.webm
   useEffect(() => {
-    if (phase !== 'hero-intro') return
+    if (mode !== 'intro') return
 
     const introVideo = introVideoRef.current
     const loopVideo = loopVideoRef.current
@@ -132,7 +135,7 @@ export function SceneBackdrop({
     const fireReveal = () => {
       if (revealed) return
       revealed = true
-      onHeroRevealCueRef.current?.()
+      onRevealCueRef.current?.()
     }
 
     if (!introVideo || !introWebmSrc) {
@@ -180,8 +183,8 @@ export function SceneBackdrop({
       const current = introVideo.currentTime
       const duration = introVideo.duration
 
-      // Precarga diferida de hero-loop.webm a los 2.5s
-      if (loopVideo && loopWebmSrc && !loopPreloaded && current >= 2.5) {
+      // Precarga diferida del loop a los 2s para no competir con el arranque del intro
+      if (loopVideo && loopWebmSrc && !loopPreloaded && current >= 2.0) {
         loopPreloaded = true
         if (loopVideo.readyState < 3) {
           loopVideo.preload = 'auto'
@@ -235,22 +238,13 @@ export function SceneBackdrop({
       introVideo.removeEventListener('error', fireReveal)
       document.removeEventListener('visibilitychange', syncVisibility)
     }
-  }, [phase, isStarted, introWebmSrc, loopWebmSrc, revealAtSeconds])
+  }, [mode, isStarted, introWebmSrc, loopWebmSrc, revealAtSeconds])
 
-  // 3. Fase 'hero-loop': mantiene hero-loop.webm en bucle nativo y precarga discretamente imagen destino
+  // 3. Fase 'loop': mantiene *-loop.webm corriendo en bucle nativo por hardware
   useEffect(() => {
-    if (phase !== 'hero-loop') return
+    if (mode !== 'loop') return
 
     const loopVideo = loopVideoRef.current
-    const exitVideo = exitVideoRef.current
-    exitVideo?.pause()
-
-    // Precarga en segundo plano la imagen de 02 Locations para que aparezca sin parpadeo al final del video de salida
-    if (sceneImageSrc) {
-      const preloadImg = new Image()
-      preloadImg.src = sceneImageSrc
-    }
-
     const prefersReducedMotion = window.matchMedia(
       '(prefers-reduced-motion: reduce)',
     ).matches
@@ -270,19 +264,21 @@ export function SceneBackdrop({
     return () => {
       document.removeEventListener('visibilitychange', syncVisibility)
     }
-  }, [phase, sceneImageSrc])
+  }, [mode])
 
-  // 4. Fase 'hero-exit': reproduce hero-background-end.webm (3s), retrae HUD a 1.5s y entra a 02 Locations al finalizar
+  // 4. Fase 'exit': reproduce *-end.webm completo (3s en Hero o ~9s en Locations),
+  //    retrae el contenido a 1.5s y notifica `onExitComplete` al terminar el video
   useEffect(() => {
-    if (phase !== 'hero-exit') return
+    if (mode !== 'exit') return
 
     const exitVideo = exitVideoRef.current
+    const introVideo = introVideoRef.current
     const loopVideo = loopVideoRef.current
 
     let retracted = false
     let completed = false
     let rafId: number | null = null
-    let pauseLoopTimer: number | null = null
+    let pauseUnderneathTimer: number | null = null
 
     const fireRetract = () => {
       if (retracted) return
@@ -299,7 +295,7 @@ export function SceneBackdrop({
 
     if (!exitVideo || !exitWebmSrc) {
       fireRetract()
-      const t = window.setTimeout(fireComplete, 750)
+      const t = window.setTimeout(fireComplete, 800)
       return () => window.clearTimeout(t)
     }
 
@@ -321,8 +317,9 @@ export function SceneBackdrop({
       setExitVisible(true)
     })
 
-    // Pausa el loop debajo una vez que el video de salida cubrió el viewport
-    pauseLoopTimer = window.setTimeout(() => {
+    // Pausa el video inferior en cuanto el clip de salida cubrió el viewport
+    pauseUnderneathTimer = window.setTimeout(() => {
+      introVideo?.pause()
       loopVideo?.pause()
     }, 240)
 
@@ -334,7 +331,7 @@ export function SceneBackdrop({
         fireRetract()
       }
 
-      if (Number.isFinite(duration) && duration > 0 && current >= duration - 0.14) {
+      if (Number.isFinite(duration) && duration > 0 && current >= duration - 0.16) {
         fireComplete()
         rafId = null
         return
@@ -345,9 +342,10 @@ export function SceneBackdrop({
 
     const fallbackRetract = window.setTimeout(
       fireRetract,
-      Math.round((exitRetractAtSeconds + 0.6) * 1000),
+      Math.round((exitRetractAtSeconds + 0.8) * 1000),
     )
-    const fallbackComplete = window.setTimeout(fireComplete, 4200)
+    // Timeout generoso para soportar tanto clips de salida de 3s como de 9–10s sin cortarlos antes
+    const fallbackComplete = window.setTimeout(fireComplete, 12000)
 
     exitVideo.addEventListener('ended', fireComplete)
     exitVideo.addEventListener('error', fireComplete)
@@ -357,39 +355,27 @@ export function SceneBackdrop({
       window.cancelAnimationFrame(revealFrame)
       window.clearTimeout(fallbackRetract)
       window.clearTimeout(fallbackComplete)
-      if (pauseLoopTimer !== null) window.clearTimeout(pauseLoopTimer)
+      if (pauseUnderneathTimer !== null) window.clearTimeout(pauseUnderneathTimer)
       if (rafId !== null) window.cancelAnimationFrame(rafId)
       exitVideo.removeEventListener('ended', fireComplete)
       exitVideo.removeEventListener('error', fireComplete)
     }
-  }, [phase, exitWebmSrc, exitRetractAtSeconds])
-
-  // 5. Fase 'scene-image': pausa videos de fondo para ahorrar GPU mientras está visible la imagen de 02 Locations
-  useEffect(() => {
-    if (phase !== 'scene-image') return
-    const timer = window.setTimeout(() => {
-      loopVideoRef.current?.pause()
-      exitVideoRef.current?.pause()
-      setExitVisible(false)
-    }, 520)
-
-    return () => window.clearTimeout(timer)
-  }, [phase])
+  }, [mode, exitWebmSrc, exitRetractAtSeconds])
 
   const showLoopLayer =
-    phase === 'hero-loop' ||
-    phase === 'hero-exit' ||
-    (phase === 'hero-intro' && loopVisible)
-  const showExitLayer = exitVisible
-  const showSceneImage = phase === 'scene-image' && Boolean(sceneImageSrc)
+    mode === 'loop' ||
+    mode === 'exit' ||
+    (mode === 'intro' && loopVisible)
+  const showExitLayer = mode === 'exit' && exitVisible
 
   return (
     <div
       className={styles.backdrop}
-      data-backdrop-phase={phase}
+      data-scene-backdrop={sceneId}
+      data-backdrop-mode={mode}
       aria-hidden="true"
     >
-      {/* Capa intro (10s): se desmonta al completar el relevo para liberar VRAM */}
+      {/* Capa intro: se desmonta al completar el relevo hacia loop para liberar VRAM */}
       {introWebmSrc && !introReleased ? (
         <video
           ref={introVideoRef}
@@ -403,7 +389,7 @@ export function SceneBackdrop({
         </video>
       ) : null}
 
-      {/* Capa loop continuo del Hero (5s) */}
+      {/* Capa loop continuo de la escena */}
       {loopWebmSrc ? (
         <video
           ref={loopVideoRef}
@@ -419,7 +405,7 @@ export function SceneBackdrop({
         </video>
       ) : null}
 
-      {/* Capa de salida (3s): el personaje se retira al navegar hacia 02 /LOCATIONS */}
+      {/* Capa de salida al navegar hacia otra sección */}
       {exitWebmSrc ? (
         <video
           ref={exitVideoRef}
@@ -432,18 +418,6 @@ export function SceneBackdrop({
         >
           <source src={exitWebmSrc} type="video/webm" />
         </video>
-      ) : null}
-
-      {/* Capa de imagen de fondo para 02 /LOCATIONS (provisional hasta cargar su WebM) */}
-      {sceneImageSrc ? (
-        <img
-          src={sceneImageSrc}
-          alt=""
-          className={`${styles.media} ${styles.imageLayer} ${
-            showSceneImage ? styles.imageVisible : ''
-          }`}
-          decoding="async"
-        />
       ) : null}
     </div>
   )

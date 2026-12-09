@@ -1,18 +1,23 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import gsap from 'gsap'
 import { useGSAP } from '@gsap/react'
 import { HudButton } from '../../components/HudButton'
+import { LocationTargetCard } from '../../components/LocationTargetCard'
 import {
   createAlphabetDecodeTimeline,
   createLostSignalFlickerTimeline,
+  createTvTuneTimeline,
   createTypewriterTimeline,
 } from '../../animations/hudChoreography'
-import { LOCATIONS_CONTENT } from '../../data/locationsData'
+import { LOCATIONS_CONTENT, TARGET_SECTORS } from '../../data/locationsData'
 import styles from './LocationsScene.module.css'
 
 gsap.registerPlugin(useGSAP)
 
 export interface LocationsSceneProps {
+  /** Activa al segundo 3s de background-explore-frame.webm */
+  isRevealed: boolean
+  /** Activa al segundo 1.5s de background-explore-frame-end.webm para recoger el contenido */
   isExiting: boolean
   onBackToExplore: () => void
 }
@@ -46,32 +51,86 @@ function renderAlphabetChars(text: string, lineKey: string) {
 
 /**
  * Escena 02 — LOCATIONS:
- * Usa exactamente la misma coreografía aprobada del Hero:
- * H2 (parpadeo señal perdida TV) -> H1 (deletreo A-Z letra por letra) -> P (teclado) -> CTAs.
- * Sin tarjetas inferiores por ahora.
+ * - Oculta durante los primeros 3s de background-explore-frame.webm mientras entra el personaje.
+ * - Al segundo 3s inicia:
+ *   1) Bloque izquierdo: H2 (señal perdida TV) -> H1 (A-Z) -> P (teclado) -> CTAs.
+ *   2) Tarjeta derecha (selector de 5 objetivos): apertura efecto holograma parpadeante ->
+ *      imagen (sintonización TV + interferencia cada 6s) -> textos y títulos (tipeado teclado) -> controles.
+ * - Al salir (1.5s de background-explore-frame-end.webm): izquierda hacia la izquierda, tarjeta hacia la derecha.
  */
-export function LocationsScene({ isExiting, onBackToExplore }: LocationsSceneProps) {
+export function LocationsScene({
+  isRevealed,
+  isExiting,
+  onBackToExplore,
+}: LocationsSceneProps) {
   const sceneRef = useRef<HTMLDivElement | null>(null)
+  const [isCardReady, setIsCardReady] = useState(false)
   const fullHeadline = `${LOCATIONS_CONTENT.headlineTop} ${LOCATIONS_CONTENT.headlineMid} ${LOCATIONS_CONTENT.headlineAccent}`
 
-  // Coreografía de entrada idéntica al Hero
+  // 1. Estado inicial oculto hasta el segundo 3s del video de entrada
   useGSAP(
     () => {
       const root = sceneRef.current
       if (!root) return
 
+      // Bloque izquierdo
+      gsap.set('[data-loc="h2"]', { autoAlpha: 0, x: -5 })
+      gsap.set('[data-loc="h1-char-live"]', { opacity: 0 })
+      gsap.set('[data-loc="p-caret"]', { opacity: 0 })
+      gsap.set('[data-loc="cta-item"]', { autoAlpha: 0, y: 10 })
+
+      // Tarjeta selectora de objetivos derecha (lista para apertura holográfica)
+      gsap.set('[data-loc="target-card"]', {
+        autoAlpha: 0,
+        scaleX: 0.92,
+        scaleY: 0.04,
+        transformOrigin: 'center center',
+        filter: 'brightness(2.5) contrast(1.8)',
+      })
+      gsap.set(['[data-target="image-stage"]', '[data-target="counter"]'], {
+        autoAlpha: 0,
+      })
+      gsap.set('[data-target="controls"]', { autoAlpha: 0, y: 8 })
+      gsap.set('[data-target="title-caret"]', { opacity: 0 })
+
+      const emptySelectors = [
+        '[data-loc="p-text"]',
+        '[data-target="preview-text"]',
+        '[data-target="sector-text"]',
+        '[data-target="title-text"]',
+        '[data-target="coord-text"]',
+      ]
+      emptySelectors.forEach((sel) => {
+        const el = root.querySelector<HTMLElement>(sel)
+        if (el) el.textContent = ''
+      })
+    },
+    { scope: sceneRef },
+  )
+
+  // 2. Coreografía de entrada al segundo 3s: izquierda -> tarjeta derecha (holograma + teclado)
+  useGSAP(
+    () => {
+      if (!isRevealed || !sceneRef.current) return
+
+      const root = sceneRef.current
       const h2El = root.querySelector<HTMLElement>('[data-loc="h2"]')
       const h1Cells = gsap.utils.toArray<HTMLElement>('[data-loc="h1-char"]', root)
       const pTextEl = root.querySelector<HTMLElement>('[data-loc="p-text"]')
       const pCaretEl = root.querySelector<HTMLElement>('[data-loc="p-caret"]')
       const ctaItems = gsap.utils.toArray<HTMLElement>('[data-loc="cta-item"]', root)
 
-      gsap.set('[data-loc="h2"]', { autoAlpha: 0, x: -5 })
-      gsap.set('[data-loc="h1-char-live"]', { opacity: 0 })
-      gsap.set('[data-loc="p-caret"]', { opacity: 0 })
-      gsap.set('[data-loc="cta-item"]', { autoAlpha: 0, y: 10 })
-      if (pTextEl) pTextEl.textContent = ''
+      const targetCard = root.querySelector<HTMLElement>('[data-loc="target-card"]')
+      const targetImage = root.querySelector<HTMLElement>('[data-target="image-stage"]')
+      const targetCounter = root.querySelector<HTMLElement>('[data-target="counter"]')
+      const targetPreview = root.querySelector<HTMLElement>('[data-target="preview-text"]')
+      const targetSector = root.querySelector<HTMLElement>('[data-target="sector-text"]')
+      const targetTitle = root.querySelector<HTMLElement>('[data-target="title-text"]')
+      const targetTitleCaret = root.querySelector<HTMLElement>('[data-target="title-caret"]')
+      const targetCoord = root.querySelector<HTMLElement>('[data-target="coord-text"]')
+      const targetControls = root.querySelector<HTMLElement>('[data-target="controls"]')
 
+      const firstTarget = TARGET_SECTORS[0]
       const prefersReducedMotion = window.matchMedia(
         '(prefers-reduced-motion: reduce)',
       ).matches
@@ -83,18 +142,34 @@ export function LocationsScene({ isExiting, onBackToExplore }: LocationsScenePro
           if (live) live.textContent = target
         })
         if (pTextEl) pTextEl.textContent = LOCATIONS_CONTENT.description
-        gsap.set(['[data-loc="h2"]', '[data-loc="h1-char-live"]', '[data-loc="cta-item"]'], {
-          autoAlpha: 1,
-          opacity: 1,
-          x: 0,
-          y: 0,
-          filter: 'none',
-        })
+        if (targetPreview) targetPreview.textContent = firstTarget.previewCode
+        if (targetSector) targetSector.textContent = firstTarget.sectorTag
+        if (targetTitle) targetTitle.textContent = firstTarget.title
+        if (targetCoord) targetCoord.textContent = firstTarget.coordinates
+
+        gsap.set(
+          [
+            '[data-loc="h2"]',
+            '[data-loc="h1-char-live"]',
+            '[data-loc="cta-item"]',
+            '[data-loc="target-card"]',
+            '[data-target="image-stage"]',
+            '[data-target="counter"]',
+            '[data-target="controls"]',
+          ],
+          { autoAlpha: 1, opacity: 1, scaleX: 1, scaleY: 1, x: 0, y: 0, filter: 'none' },
+        )
+        queueMicrotask(() => setIsCardReady(true))
         return
       }
 
-      const tl = gsap.timeline({ delay: 0.25 })
+      const tl = gsap.timeline({
+        onComplete: () => {
+          setIsCardReady(true)
+        },
+      })
 
+      // --- A. Bloque izquierdo (misma coreografía del Hero) ---
       if (h2El) {
         tl.add(createLostSignalFlickerTimeline(h2El), 0)
       }
@@ -111,7 +186,7 @@ export function LocationsScene({ isExiting, onBackToExplore }: LocationsScenePro
       if (pTextEl) {
         tl.add(
           createTypewriterTimeline(pTextEl, LOCATIONS_CONTENT.description, {
-            duration: 1.65,
+            duration: 1.6,
             caretEl: pCaretEl,
           }),
           '>-0.08',
@@ -131,21 +206,147 @@ export function LocationsScene({ isExiting, onBackToExplore }: LocationsScenePro
           '>+0.06',
         )
       }
+
+      // --- B. Tarjeta selectora de objetivos derecha (apertura efecto holograma parpadeante) ---
+      if (targetCard) {
+        const hologramTl = gsap.timeline()
+        hologramTl
+          .to(targetCard, {
+            autoAlpha: 0.88,
+            scaleX: 1,
+            scaleY: 1.03,
+            duration: 0.14,
+            ease: 'power3.out',
+          })
+          .to(targetCard, {
+            autoAlpha: 0.16,
+            skewX: -4,
+            scaleY: 0.96,
+            duration: 0.045,
+            ease: 'steps(1)',
+          })
+          .to(targetCard, {
+            autoAlpha: 0.94,
+            skewX: 3,
+            scaleY: 1.01,
+            filter: 'brightness(1.7) contrast(1.35)',
+            duration: 0.05,
+            ease: 'steps(1)',
+          })
+          .to(targetCard, {
+            autoAlpha: 0.28,
+            skewX: -2,
+            duration: 0.04,
+            ease: 'steps(1)',
+          })
+          .to(targetCard, {
+            autoAlpha: 1,
+            skewX: 0,
+            scaleY: 1,
+            filter: 'brightness(1) contrast(1)',
+            duration: 0.16,
+            ease: 'power2.out',
+            clearProps: 'filter,skewX',
+          })
+
+        tl.add(hologramTl, '>+0.08')
+      }
+
+      // Imagen de vista previa + contador con sintonización TV
+      if (targetImage) {
+        tl.add(
+          createTvTuneTimeline(targetImage, { intensity: 0.9, durationScale: 0.85 }),
+          '>-0.04',
+        )
+      }
+      if (targetCounter) {
+        tl.add(
+          createTvTuneTimeline(targetCounter, { intensity: 0.7, durationScale: 0.75 }),
+          '<-0.12',
+        )
+      }
+
+      // Textos y títulos de la tarjeta con efecto de tipeado de teclado
+      if (targetPreview) {
+        tl.add(
+          createTypewriterTimeline(targetPreview, firstTarget.previewCode, {
+            duration: 0.36,
+          }),
+          '>-0.08',
+        )
+      }
+      if (targetSector) {
+        tl.add(
+          createTypewriterTimeline(targetSector, firstTarget.sectorTag, {
+            duration: 0.26,
+          }),
+          '>-0.04',
+        )
+      }
+      if (targetTitle) {
+        tl.add(
+          createTypewriterTimeline(targetTitle, firstTarget.title, {
+            duration: 0.36,
+            caretEl: targetTitleCaret,
+          }),
+          '>-0.04',
+        )
+      }
+      if (targetCoord) {
+        tl.add(
+          createTypewriterTimeline(targetCoord, firstTarget.coordinates, {
+            duration: 0.42,
+          }),
+          '>-0.04',
+        )
+      }
+
+      if (targetControls) {
+        tl.to(
+          targetControls,
+          {
+            autoAlpha: 1,
+            y: 0,
+            duration: 0.36,
+            ease: 'power2.out',
+          },
+          '>-0.06',
+        )
+      }
     },
-    { scope: sceneRef },
+    { scope: sceneRef, dependencies: [isRevealed] },
   )
 
-  // Retracción limpia hacia la izquierda al volver a 01 // EXPLORE
+  // 3. Coreografía de cierre al segundo 1.5s de background-explore-frame-end.webm:
+  //    Tarjeta derecha se recoge a la derecha; bloque izquierdo se recoge a la izquierda.
   useGSAP(
     () => {
       if (!isExiting || !sceneRef.current) return
 
-      gsap.to('[data-loc="content-block"]', {
-        x: '-115%',
-        autoAlpha: 0,
-        duration: 0.52,
-        ease: 'power3.in',
-      })
+      const exitTl = gsap.timeline()
+
+      exitTl.to(
+        '[data-loc="target-card"]',
+        {
+          x: '125%',
+          autoAlpha: 0,
+          duration: 0.78,
+          ease: 'power3.in',
+        },
+        0,
+      )
+
+      exitTl.to(
+        ['[data-loc="copy-block"]', '[data-loc="cta-group"]'],
+        {
+          x: '-125%',
+          autoAlpha: 0,
+          duration: 0.78,
+          stagger: 0.06,
+          ease: 'power3.in',
+        },
+        0.04,
+      )
     },
     { scope: sceneRef, dependencies: [isExiting] },
   )
@@ -155,47 +356,55 @@ export function LocationsScene({ isExiting, onBackToExplore }: LocationsScenePro
       ref={sceneRef}
       className={styles.scene}
       aria-label="Sector 02 — Locations"
+      data-scene-revealed={isRevealed ? 'true' : 'false'}
+      data-scene-exiting={isExiting ? 'true' : 'false'}
     >
-      <div className={styles.contentBlock} data-loc="content-block">
-        <h2 className={styles.eyebrow} data-loc="h2">
-          {LOCATIONS_CONTENT.eyebrow}
-        </h2>
+      <div className={styles.contentBlock}>
+        <div data-loc="copy-block">
+          <h2 className={styles.eyebrow} data-loc="h2">
+            {LOCATIONS_CONTENT.eyebrow}
+          </h2>
 
-        <h1 className={styles.headline} aria-label={fullHeadline}>
-          <span className={styles.headlineLine}>
-            {renderAlphabetChars(LOCATIONS_CONTENT.headlineTop, 'l1')}
-          </span>
-          <span className={styles.headlineLine}>
-            {renderAlphabetChars(LOCATIONS_CONTENT.headlineMid, 'l2')}
-          </span>
-          <span className={styles.headlineAccent}>
-            {renderAlphabetChars(LOCATIONS_CONTENT.headlineAccent, 'l3')}
-          </span>
-        </h1>
+          <h1 className={styles.headline} aria-label={fullHeadline}>
+            <span className={styles.headlineLine}>
+              {renderAlphabetChars(LOCATIONS_CONTENT.headlineTop, 'l1')}
+            </span>
+            <span className={styles.headlineLine}>
+              {renderAlphabetChars(LOCATIONS_CONTENT.headlineMid, 'l2')}
+            </span>
+            <span className={styles.headlineAccent}>
+              {renderAlphabetChars(LOCATIONS_CONTENT.headlineAccent, 'l3')}
+            </span>
+          </h1>
 
-        <div className={styles.descriptionWrap}>
-          <p className={styles.descriptionGhost} aria-hidden="true">
-            {LOCATIONS_CONTENT.description}
-          </p>
-          <p className={styles.descriptionLive} aria-label={LOCATIONS_CONTENT.description}>
-            <span data-loc="p-text" />
-            <span className={styles.caret} data-loc="p-caret" aria-hidden="true" />
-          </p>
+          <div className={styles.descriptionWrap}>
+            <p className={styles.descriptionGhost} aria-hidden="true">
+              {LOCATIONS_CONTENT.description}
+            </p>
+            <p className={styles.descriptionLive} aria-label={LOCATIONS_CONTENT.description}>
+              <span data-loc="p-text" />
+              <span className={styles.caret} data-loc="p-caret" aria-hidden="true" />
+            </p>
+          </div>
         </div>
 
-        <div className={styles.ctaGroup}>
+        <div className={styles.ctaGroup} data-loc="cta-group">
           <div className={styles.ctaItem} data-loc="cta-item">
             <HudButton label={LOCATIONS_CONTENT.primaryCta} icon="reticle" showArrow />
           </div>
           <div className={styles.ctaItem} data-loc="cta-item">
             <HudButton
               label={LOCATIONS_CONTENT.secondaryCta}
-              icon="play"
+              icon="reticle"
+              showArrow
               onClick={onBackToExplore}
             />
           </div>
         </div>
       </div>
+
+      {/* Tarjeta selectora de objetivos (5 destinos) ubicada en la zona derecha */}
+      <LocationTargetCard isReady={isCardReady} />
     </section>
   )
 }
