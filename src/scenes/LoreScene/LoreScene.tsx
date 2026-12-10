@@ -118,7 +118,7 @@ export function LoreScene({
         return
       }
 
-      const tl = gsap.timeline({ delay: 0.16 })
+      const tl = gsap.timeline()
 
       // A. Bloque de texto izquierdo (misma coreografía aprobada del Hero)
       if (h2El) {
@@ -188,8 +188,8 @@ export function LoreScene({
         {
           x: '125%',
           autoAlpha: 0,
-          duration: 0.55,
-          stagger: 0.05,
+          duration: 0.78,
+          stagger: 0.06,
           ease: 'power3.in',
         },
         0,
@@ -200,11 +200,11 @@ export function LoreScene({
         {
           x: '-125%',
           autoAlpha: 0,
-          duration: 0.55,
-          stagger: 0.05,
+          duration: 0.78,
+          stagger: 0.06,
           ease: 'power3.in',
         },
-        0.02,
+        0.04,
       )
     },
     { scope: sceneRef, dependencies: [isExiting] },

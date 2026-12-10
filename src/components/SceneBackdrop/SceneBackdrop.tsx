@@ -363,10 +363,7 @@ export function SceneBackdrop({
     }
   }, [mode, exitWebmSrc, exitRetractAtSeconds])
 
-  const showLoopLayer =
-    mode === 'loop' ||
-    mode === 'exit' ||
-    (mode === 'intro' && loopVisible)
+  const showLoopLayer = mode === 'loop' || loopVisible
   const showExitLayer = mode === 'exit' && exitVisible
 
   return (

@@ -126,7 +126,7 @@ export function AboutScene({
         return
       }
 
-      const tl = gsap.timeline({ delay: 0.16 })
+      const tl = gsap.timeline()
 
       // A. Bloque izquierdo completo
       if (h2El) {
@@ -215,8 +215,8 @@ export function AboutScene({
         {
           x: '125%',
           autoAlpha: 0,
-          duration: 0.52,
-          stagger: 0.05,
+          duration: 0.78,
+          stagger: 0.06,
           ease: 'power3.in',
         },
         0,
@@ -227,11 +227,11 @@ export function AboutScene({
         {
           x: '-125%',
           autoAlpha: 0,
-          duration: 0.52,
-          stagger: 0.05,
+          duration: 0.78,
+          stagger: 0.06,
           ease: 'power3.in',
         },
-        0.02,
+        0.04,
       )
     },
     { scope: sceneRef, dependencies: [isExiting] },
