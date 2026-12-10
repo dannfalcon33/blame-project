@@ -59,8 +59,10 @@ export const SCENE_WEBM_SLOTS: Record<SceneId, SceneMediaSlot> = {
   },
   about: {
     sceneId: 'about',
-    introWebmPath: '/media/webm/about.webm',
-    enabled: false,
+    backgroundImagePath: '/media/backgrounds/background-about.webp',
+    enabled: true,
+    revealAtSeconds: 0,
+    exitRetractAtSeconds: 0,
   },
 }
 

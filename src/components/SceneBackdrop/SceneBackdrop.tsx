@@ -295,10 +295,10 @@ export function SceneBackdrop({
       onExitCompleteRef.current?.()
     }
 
-    // Escena sin video de salida aún (ej. saliendo de 03 Lore mientras usa imagen estática)
+    // Escena sin video de salida aún (da tiempo a la retracción GSAP antes de montar la nueva escena)
     if (!exitVideo || !exitWebmSrc) {
       fireRetract()
-      const t = window.setTimeout(fireComplete, 280)
+      const t = window.setTimeout(fireComplete, 560)
       return () => window.clearTimeout(t)
     }
 

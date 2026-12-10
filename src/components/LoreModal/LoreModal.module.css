@@ -1,0 +1,466 @@
+@layer components {
+  .overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 92;
+    display: grid;
+    place-items: center;
+    padding: clamp(0.85rem, 2.2vw, 1.85rem);
+    background:
+      radial-gradient(
+        ellipse 76% 70% at 50% 50%,
+        rgba(44, 6, 11, 0.34) 0%,
+        rgba(3, 4, 7, 0.9) 74%,
+        rgba(2, 3, 5, 0.96) 100%
+      );
+    backdrop-filter: blur(4px);
+  }
+
+  .dialog {
+    position: relative;
+    width: min(94vw, clamp(22rem, 84vw, 72rem));
+    min-height: min(72dvh, 39rem);
+    max-height: min(88dvh, 50rem);
+    display: flex;
+    flex-direction: column;
+    filter: drop-shadow(0 0 30px rgba(235, 28, 38, 0.3));
+  }
+
+  .laserSvg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    overflow: visible;
+    z-index: 4;
+  }
+
+  .dialogFill {
+    fill: rgba(8, 10, 14, 0.94);
+  }
+
+  .laserBase {
+    fill: none;
+    stroke: rgba(235, 28, 38, 0.6);
+    stroke-width: 1.4;
+  }
+
+  .laserBeamGlow,
+  .laserBeamCore {
+    fill: none;
+    stroke-linecap: round;
+    stroke-dasharray: var(--modal-beam, 400) var(--modal-gap, 1900);
+    stroke-dashoffset: 0;
+    animation: loreLaserOrbit 3.3s linear infinite;
+  }
+
+  .laserBeamGlow {
+    stroke: var(--color-red-bright);
+    stroke-width: 3.5;
+  }
+
+  .laserBeamCore {
+    stroke: #ffa1a8;
+    stroke-width: 1.35;
+  }
+
+  @keyframes loreLaserOrbit {
+    from {
+      stroke-dashoffset: 0;
+    }
+    to {
+      stroke-dashoffset: calc(var(--modal-perimeter, 2300) * -1);
+    }
+  }
+
+  .inner {
+    position: relative;
+    z-index: 5;
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    max-height: min(88dvh, 50rem);
+    overflow: hidden;
+    clip-path: polygon(
+      var(--modal-cut, 20px) 0,
+      calc(100% - var(--modal-cut, 20px)) 0,
+      100% var(--modal-cut, 20px),
+      100% calc(100% - var(--modal-cut, 20px)),
+      calc(100% - var(--modal-cut, 20px)) 100%,
+      var(--modal-cut, 20px) 100%,
+      0 calc(100% - var(--modal-cut, 20px)),
+      0 var(--modal-cut, 20px)
+    );
+  }
+
+  .topHeader {
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    padding: clamp(1rem, 2vh, 1.55rem) clamp(1.25rem, 2.4vw, 2.15rem)
+      clamp(0.75rem, 1.4vh, 1rem);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(6, 7, 10, 0.55);
+  }
+
+  .topMetaRow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .liveDot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--color-red-bright);
+    box-shadow: 0 0 8px var(--color-red-glow-intense);
+  }
+
+  .archiveTag {
+    font-family: var(--font-mono);
+    font-size: var(--fs-hud-xs);
+    letter-spacing: 0.16em;
+    color: var(--color-red-bright);
+  }
+
+  .modalTitle {
+    font-family: var(--font-display);
+    font-size: clamp(1.25rem, 2.1vw, 2rem);
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    line-height: 1.08;
+    color: var(--color-text-primary);
+    text-transform: uppercase;
+  }
+
+  .titleIndex {
+    color: var(--color-red-core);
+    text-shadow: 0 0 14px rgba(235, 28, 38, 0.5);
+  }
+
+  .body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: clamp(1rem, 2vh, 1.55rem) clamp(1.25rem, 2.4vw, 2.15rem);
+    scrollbar-width: thin;
+    scrollbar-color: rgba(235, 28, 38, 0.55) rgba(255, 255, 255, 0.05);
+  }
+
+  /* =========================================================================
+     VISTA 3 COLUMNAS — CHARACTERS (KILLY, CIBO Y SANAKAN)
+     ========================================================================= */
+  .charactersGrid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(0.85rem, 1.5vw, 1.4rem);
+    align-items: stretch;
+  }
+
+  .characterCard {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(13, 15, 20, 0.84);
+    overflow: hidden;
+    transition:
+      border-color var(--dur-hover) var(--ease-hud),
+      box-shadow var(--dur-hover) var(--ease-hud);
+  }
+
+  .characterCard:hover {
+    border-color: rgba(255, 39, 54, 0.72);
+    box-shadow: 0 0 18px rgba(235, 28, 38, 0.22);
+  }
+
+  .portraitBox {
+    position: relative;
+    width: 100%;
+    height: clamp(10.5rem, 23vh, 14.5rem);
+    overflow: hidden;
+    border-bottom: 1px solid rgba(235, 28, 38, 0.34);
+    background:
+      radial-gradient(
+        circle at 50% 44%,
+        rgba(64, 12, 18, 0.32) 0%,
+        rgba(8, 10, 14, 0.96) 76%
+      );
+  }
+
+  .portraitImage {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 18%;
+    filter: contrast(1.06) brightness(0.95);
+  }
+
+  .biometricVisual {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    padding: 0.75rem;
+  }
+
+  .biometricVisual svg {
+    width: clamp(4.8rem, 10vh, 6.4rem);
+    height: auto;
+  }
+
+  .biometricLabel {
+    font-family: var(--font-mono);
+    font-size: 0.58rem;
+    letter-spacing: 0.16em;
+    color: rgba(255, 86, 97, 0.75);
+  }
+
+  .portraitScanlines {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.22;
+    background-image: repeating-linear-gradient(
+      to bottom,
+      rgba(255, 255, 255, 0.14) 0px,
+      rgba(255, 255, 255, 0.14) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+  }
+
+  .portraitVignette {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(
+      to top,
+      rgba(10, 12, 16, 0.92) 0%,
+      rgba(10, 12, 16, 0.22) 45%,
+      transparent 100%
+    );
+  }
+
+  .charCode {
+    position: absolute;
+    left: 0.75rem;
+    bottom: 0.5rem;
+    z-index: 2;
+    font-family: var(--font-mono);
+    font-size: 0.58rem;
+    letter-spacing: 0.14em;
+    color: var(--color-red-bright);
+    text-shadow: 0 1px 8px rgba(0, 0, 0, 0.95);
+  }
+
+  .charBody {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: clamp(0.8rem, 1.4vh, 1.05rem) clamp(0.85rem, 1.25vw, 1.15rem);
+  }
+
+  .charName {
+    font-family: var(--font-display);
+    font-size: clamp(1rem, 1.3vw, 1.38rem);
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    color: var(--color-text-primary);
+    line-height: 1.1;
+  }
+
+  .charRole {
+    font-family: var(--font-ui);
+    font-size: clamp(0.62rem, 0.68vw, 0.76rem);
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: var(--color-red-bright);
+  }
+
+  .charBio {
+    font-family: var(--font-mono);
+    font-size: clamp(0.64rem, 0.64vw, 0.76rem);
+    line-height: 1.56;
+    color: var(--color-text-secondary);
+    flex: 1 1 auto;
+  }
+
+  .charSpecs {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    margin-top: 0.45rem;
+    padding-top: 0.6rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  .specRow {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .specRow dt {
+    font-family: var(--font-mono);
+    font-size: 0.52rem;
+    letter-spacing: 0.16em;
+    color: var(--color-text-muted);
+  }
+
+  .specRow dd {
+    font-family: var(--font-ui);
+    font-size: clamp(0.64rem, 0.66vw, 0.76rem);
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    color: var(--color-text-primary);
+  }
+
+  .specStatus {
+    color: #ff6974 !important;
+  }
+
+  /* =========================================================================
+     VISTA DE ARCHIVO (THE LEVEL CITY / SILICON LIFE) — ENCABEZADO + 3 COLUMNAS
+     ========================================================================= */
+  .articleLayout {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(0.95rem, 1.85vh, 1.4rem);
+    height: 100%;
+  }
+
+  .articleBanner {
+    position: relative;
+    width: 100%;
+    height: clamp(9rem, 23vh, 14rem);
+    flex-shrink: 0;
+    overflow: hidden;
+    border: 1px solid rgba(235, 28, 38, 0.34);
+    background-color: #0b0d11;
+  }
+
+  .articleImage {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    filter: contrast(1.06) brightness(0.95);
+  }
+
+  .articleColumnsGrid {
+    flex: 1 1 auto;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(0.85rem, 1.5vw, 1.4rem);
+    align-items: stretch;
+  }
+
+  .articleColumn {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    padding: clamp(0.9rem, 1.6vh, 1.25rem) clamp(0.9rem, 1.3vw, 1.25rem);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-top: 2px solid rgba(235, 28, 38, 0.58);
+    background: rgba(13, 15, 20, 0.84);
+    transition:
+      border-color var(--dur-hover) var(--ease-hud),
+      box-shadow var(--dur-hover) var(--ease-hud);
+  }
+
+  .articleColumn:hover {
+    border-color: rgba(255, 39, 54, 0.72);
+    box-shadow: 0 0 18px rgba(235, 28, 38, 0.22);
+  }
+
+  .articleColCode {
+    font-family: var(--font-mono);
+    font-size: 0.56rem;
+    letter-spacing: 0.16em;
+    color: var(--color-red-bright);
+  }
+
+  .articleColHeading {
+    font-family: var(--font-display);
+    font-size: clamp(0.86rem, 1.05vw, 1.1rem);
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    color: var(--color-text-primary);
+    line-height: 1.18;
+    padding-bottom: 0.45rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  .paragraphSlot {
+    display: grid;
+  }
+
+  .paragraphGhost,
+  .paragraphLive {
+    grid-area: 1 / 1;
+    font-family: var(--font-mono);
+    font-size: clamp(0.66rem, 0.68vw + 0.08vh, 0.8rem);
+    line-height: 1.6;
+    color: var(--color-text-secondary);
+    letter-spacing: 0.015em;
+  }
+
+  .paragraphGhost {
+    visibility: hidden;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  .caret {
+    display: inline-block;
+    width: 0.48em;
+    height: 1em;
+    margin-left: 3px;
+    vertical-align: -0.14em;
+    background-color: var(--color-red-bright);
+    box-shadow: 0 0 8px var(--color-red-glow-intense);
+    opacity: 0;
+  }
+
+  .footer {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding: clamp(0.65rem, 1.3vh, 1rem) clamp(1.25rem, 2.4vw, 2.15rem)
+      clamp(0.95rem, 1.8vh, 1.35rem);
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(6, 7, 10, 0.65);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .laserBeamGlow,
+    .laserBeamCore {
+      animation: none;
+    }
+  }
+
+  @media (max-width: 900px) {
+    .dialog {
+      min-height: auto;
+    }
+
+    .charactersGrid,
+    .articleColumnsGrid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .footer {
+      justify-content: center;
+    }
+  }
+}

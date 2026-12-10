@@ -1,0 +1,212 @@
+@layer components {
+  .card {
+    position: relative;
+    width: 100%;
+    padding: clamp(0.95rem, 1.8vh, 1.35rem) clamp(1.15rem, 1.75vw, 1.65rem);
+    display: flex;
+    align-items: stretch;
+    text-align: left;
+    color: var(--color-text-primary);
+    transition:
+      filter var(--dur-hover) var(--ease-hud),
+      transform var(--dur-micro) var(--ease-hud);
+  }
+
+  .card:hover,
+  .card:focus-visible {
+    filter: drop-shadow(0 0 20px rgba(235, 28, 38, 0.48));
+    transform: translateX(-4px);
+  }
+
+  .card:active {
+    transform: translateX(-2px) scale(0.99);
+  }
+
+  .frameSvg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    overflow: visible;
+  }
+
+  .innerFill {
+    fill: rgba(12, 14, 19, 0.84);
+    transition: fill var(--dur-hover) var(--ease-hud);
+  }
+
+  .innerStroke {
+    fill: none;
+    stroke: rgba(255, 255, 255, 0.22);
+    stroke-width: 1.1;
+    transition:
+      stroke var(--dur-hover) var(--ease-hud),
+      stroke-width var(--dur-hover) var(--ease-hud);
+  }
+
+  .cornerLaser {
+    fill: none;
+    stroke: var(--color-red-bright);
+    stroke-width: 2.2;
+    opacity: 0.9;
+    transition:
+      stroke-width var(--dur-hover) var(--ease-hud),
+      opacity var(--dur-hover) var(--ease-hud);
+  }
+
+  .outerGlow,
+  .outerLine {
+    fill: none;
+    stroke-dasharray: var(--card-perimeter, 1140);
+    stroke-dashoffset: var(--card-perimeter, 1140);
+    opacity: 0;
+    transition:
+      stroke-dashoffset 480ms var(--ease-hud),
+      opacity 260ms var(--ease-hud);
+  }
+
+  .outerGlow {
+    stroke: var(--color-red-bright);
+    stroke-width: 2.6;
+  }
+
+  .outerLine {
+    stroke: #ff6974;
+    stroke-width: 1.15;
+  }
+
+  /* Estado hover: iluminación roja completa */
+  .card:hover .innerFill,
+  .card:focus-visible .innerFill {
+    fill: rgba(126, 12, 20, 0.48);
+  }
+
+  .card:hover .innerStroke,
+  .card:focus-visible .innerStroke {
+    stroke: rgba(255, 45, 60, 0.92);
+    stroke-width: 1.25;
+  }
+
+  .card:hover .cornerLaser,
+  .card:focus-visible .cornerLaser {
+    stroke-width: 2.8;
+    opacity: 1;
+  }
+
+  .card:hover .outerGlow,
+  .card:hover .outerLine,
+  .card:focus-visible .outerGlow,
+  .card:focus-visible .outerLine {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+
+  .watermark {
+    position: absolute;
+    top: clamp(0.75rem, 1.4vh, 1.1rem);
+    right: clamp(0.95rem, 1.4vw, 1.35rem);
+    width: clamp(2.8rem, 4.4vw, 4.1rem);
+    height: clamp(2.8rem, 4.4vw, 4.1rem);
+    color: rgba(255, 255, 255, 0.16);
+    pointer-events: none;
+    z-index: 1;
+    transition:
+      color var(--dur-hover) var(--ease-hud),
+      filter var(--dur-hover) var(--ease-hud);
+  }
+
+  .card:hover .watermark,
+  .card:focus-visible .watermark {
+    color: rgba(255, 65, 78, 0.5);
+    filter: drop-shadow(0 0 8px rgba(255, 39, 54, 0.45));
+  }
+
+  .watermark svg {
+    width: 100%;
+    height: 100%;
+  }
+
+  .content {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: clamp(0.28rem, 0.55vh, 0.45rem);
+    padding-right: clamp(2.6rem, 4vw, 3.8rem);
+  }
+
+  .tag {
+    font-family: var(--font-mono);
+    font-size: clamp(0.54rem, 0.56vw, 0.66rem);
+    letter-spacing: 0.14em;
+    color: var(--color-text-muted);
+    transition: color var(--dur-hover) var(--ease-hud);
+  }
+
+  .card:hover .tag,
+  .card:focus-visible .tag {
+    color: #ff7e88;
+  }
+
+  .title {
+    font-family: var(--font-display);
+    font-size: clamp(0.86rem, 1.08vw, 1.24rem);
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    line-height: 1.15;
+    color: var(--color-text-primary);
+    text-transform: uppercase;
+    transition:
+      color var(--dur-hover) var(--ease-hud),
+      text-shadow var(--dur-hover) var(--ease-hud);
+  }
+
+  .card:hover .title,
+  .card:focus-visible .title {
+    color: #ffffff;
+    text-shadow: 0 0 12px rgba(255, 65, 78, 0.58);
+  }
+
+  .description {
+    font-family: var(--font-mono);
+    font-size: clamp(0.6rem, 0.62vw, 0.74rem);
+    line-height: 1.48;
+    color: var(--color-text-secondary);
+    opacity: 0.85;
+    margin-bottom: clamp(0.2rem, 0.45vh, 0.38rem);
+  }
+
+  .actionRow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-family: var(--font-ui);
+    font-size: clamp(0.6rem, 0.64vw, 0.76rem);
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    color: var(--color-red-bright);
+    transition:
+      color var(--dur-micro) var(--ease-hud),
+      text-shadow var(--dur-micro) var(--ease-hud);
+  }
+
+  .actionRow svg {
+    width: 14px;
+    height: 9px;
+    transition: transform var(--dur-micro) var(--ease-hud);
+  }
+
+  .card:hover .actionRow,
+  .card:focus-visible .actionRow {
+    color: #ff6974;
+    text-shadow: 0 0 10px var(--color-red-glow);
+  }
+
+  .card:hover .actionRow svg,
+  .card:focus-visible .actionRow svg {
+    transform: translateX(4px);
+  }
+}

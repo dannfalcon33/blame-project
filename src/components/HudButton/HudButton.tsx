@@ -3,7 +3,7 @@ import styles from './HudButton.module.css'
 
 export interface HudButtonProps {
   label: string
-  icon?: 'reticle' | 'play'
+  icon?: 'reticle' | 'play' | 'none'
   showArrow?: boolean
   onClick?: () => void
   className?: string
@@ -140,29 +140,31 @@ export function HudButton({
 
       {/* Contenido del CTA */}
       <span className={styles.content}>
-        <span className={styles.iconSlot} aria-hidden="true">
-          {icon === 'reticle' ? (
-            <svg className={styles.reticleIcon} viewBox="0 0 28 28" fill="none">
-              <circle cx="14" cy="14" r="10.5" className={styles.reticleOuter} />
-              <circle cx="14" cy="14" r="6" className={styles.reticleInner} />
-              <circle cx="14" cy="14" r="2" className={styles.reticleDot} />
-              <line x1="14" y1="1.2" x2="14" y2="5.5" className={styles.reticleTick} />
-              <line x1="14" y1="22.5" x2="14" y2="26.8" className={styles.reticleTick} />
-              <line x1="1.2" y1="14" x2="5.5" y2="14" className={styles.reticleTick} />
-              <line x1="22.5" y1="14" x2="26.8" y2="14" className={styles.reticleTick} />
-            </svg>
-          ) : (
-            <svg className={styles.playIcon} viewBox="0 0 28 28" fill="none">
-              {/* Mira envolvente que se ilumina alrededor del play al hacer hover */}
-              <circle cx="14" cy="14" r="10.5" className={styles.playHoverReticle} />
-              <line x1="14" y1="1.5" x2="14" y2="4.6" className={styles.playHoverTick} />
-              <line x1="14" y1="23.4" x2="14" y2="26.5" className={styles.playHoverTick} />
-              <line x1="1.5" y1="14" x2="4.6" y2="14" className={styles.playHoverTick} />
-              <line x1="23.4" y1="14" x2="26.5" y2="14" className={styles.playHoverTick} />
-              <polygon points="11,9.2 19.8,14 11,18.8" className={styles.playTriangle} />
-            </svg>
-          )}
-        </span>
+        {icon !== 'none' ? (
+          <span className={styles.iconSlot} aria-hidden="true">
+            {icon === 'reticle' ? (
+              <svg className={styles.reticleIcon} viewBox="0 0 28 28" fill="none">
+                <circle cx="14" cy="14" r="10.5" className={styles.reticleOuter} />
+                <circle cx="14" cy="14" r="6" className={styles.reticleInner} />
+                <circle cx="14" cy="14" r="2" className={styles.reticleDot} />
+                <line x1="14" y1="1.2" x2="14" y2="5.5" className={styles.reticleTick} />
+                <line x1="14" y1="22.5" x2="14" y2="26.8" className={styles.reticleTick} />
+                <line x1="1.2" y1="14" x2="5.5" y2="14" className={styles.reticleTick} />
+                <line x1="22.5" y1="14" x2="26.8" y2="14" className={styles.reticleTick} />
+              </svg>
+            ) : (
+              <svg className={styles.playIcon} viewBox="0 0 28 28" fill="none">
+                {/* Mira envolvente que se ilumina alrededor del play al hacer hover */}
+                <circle cx="14" cy="14" r="10.5" className={styles.playHoverReticle} />
+                <line x1="14" y1="1.5" x2="14" y2="4.6" className={styles.playHoverTick} />
+                <line x1="14" y1="23.4" x2="14" y2="26.5" className={styles.playHoverTick} />
+                <line x1="1.5" y1="14" x2="4.6" y2="14" className={styles.playHoverTick} />
+                <line x1="23.4" y1="14" x2="26.5" y2="14" className={styles.playHoverTick} />
+                <polygon points="11,9.2 19.8,14 11,18.8" className={styles.playTriangle} />
+              </svg>
+            )}
+          </span>
+        ) : null}
 
         <span className={styles.label}>{label}</span>
 

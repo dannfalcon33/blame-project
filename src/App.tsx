@@ -10,6 +10,7 @@ import { FooterStrip } from './components/FooterStrip'
 import { HeroScene } from './scenes/HeroScene'
 import { LocationsScene } from './scenes/LocationsScene'
 import { LoreScene } from './scenes/LoreScene'
+import { AboutScene } from './scenes/AboutScene'
 import { createTvTuneTimeline } from './animations/hudChoreography'
 import { SCENE_WEBM_SLOTS, type SceneId } from './data/mediaSlots'
 import type { LanguageCode } from './data/heroData'
@@ -17,19 +18,13 @@ import styles from './App.module.css'
 
 gsap.registerPlugin(useGSAP)
 
-type MountedSceneId = 'explore' | 'locations' | 'lore'
-
-function isMountedScene(id: SceneId): id is MountedSceneId {
-  return id === 'explore' || id === 'locations' || id === 'lore'
-}
-
 export function App() {
   const hudShellRef = useRef<HTMLDivElement | null>(null)
-  const pendingTargetRef = useRef<MountedSceneId | null>(null)
+  const pendingTargetRef = useRef<SceneId | null>(null)
 
   const [activeScene, setActiveScene] = useState<SceneId>('explore')
-  const [mountedScene, setMountedScene] = useState<MountedSceneId>('explore')
-  const [exitTargetScene, setExitTargetScene] = useState<MountedSceneId | null>(null)
+  const [mountedScene, setMountedScene] = useState<SceneId>('explore')
+  const [exitTargetScene, setExitTargetScene] = useState<SceneId | null>(null)
   const [language, setLanguage] = useState<LanguageCode>('EN')
 
   const [isVideoReady, setIsVideoReady] = useState(
@@ -188,20 +183,14 @@ export function App() {
 
   const handleNavigateScene = useCallback(
     (target: SceneId) => {
-      if (isTransitioning) return
+      if (isTransitioning || target === mountedScene) return
 
-      if (isMountedScene(target) && target !== mountedScene) {
-        pendingTargetRef.current = target
-        setExitTargetScene(target)
-        setActiveScene(target)
-        setIsTransitioning(true)
-        setIsSideNavRevealed(true)
-        setBackdropMode('exit')
-        return
-      }
-
-      // Opción 04 ABOUT (actualiza selección mientras se crea su escena)
+      pendingTargetRef.current = target
+      setExitTargetScene(target)
       setActiveScene(target)
+      setIsTransitioning(true)
+      setIsSideNavRevealed(true)
+      setBackdropMode('exit')
     },
     [isTransitioning, mountedScene],
   )
@@ -258,8 +247,19 @@ export function App() {
               onAboutLore={() => handleNavigateScene('lore')}
               onBackToExplore={() => handleNavigateScene('explore')}
             />
+          ) : mountedScene === 'lore' ? (
+            <LoreScene
+              isRevealed={isSceneRevealed}
+              isExiting={isSceneExiting}
+              onBackToLocations={() => handleNavigateScene('locations')}
+              onGoToAbout={() => handleNavigateScene('about')}
+            />
           ) : (
-            <LoreScene />
+            <AboutScene
+              isRevealed={isSceneRevealed}
+              isExiting={isSceneExiting}
+              onBackToLore={() => handleNavigateScene('lore')}
+            />
           )}
 
           {/* Menú lateral derecho persistente */}
