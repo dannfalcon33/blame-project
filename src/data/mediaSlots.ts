@@ -6,8 +6,12 @@ export interface SceneMediaSlot {
   introWebmPath?: string
   /** Clip WebM dedicado solo al bucle continuo */
   loopWebmPath?: string
-  /** Clip WebM de salida al abandonar esta escena hacia otra sección */
+  /** Clip WebM de salida por defecto al abandonar esta escena */
   exitWebmPath?: string
+  /** Clips de salida personalizados según la escena destino (ej. 02 -> 03) */
+  exitWebmByTarget?: Partial<Record<SceneId, string>>
+  /** Imagen de fondo estática provisional mientras la escena no tenga WebM propio */
+  backgroundImagePath?: string
   /** Segundo exacto del clip de salida en el que se retrae el contenido HUD */
   exitRetractAtSeconds?: number
   /** Poster / imagen de apoyo instantánea mientras arranca el primer frame */
@@ -20,7 +24,7 @@ export interface SceneMediaSlot {
 }
 
 /**
- * Registro central de videos WebM (intro, loop y salida) por escena.
+ * Registro central de videos WebM e imágenes de fondo por escena.
  */
 export const SCENE_WEBM_SLOTS: Record<SceneId, SceneMediaSlot> = {
   explore: {
@@ -38,6 +42,9 @@ export const SCENE_WEBM_SLOTS: Record<SceneId, SceneMediaSlot> = {
     introWebmPath: '/media/webm/background-explore-frame.webm',
     loopWebmPath: '/media/webm/background-explore-frame-loop.webm',
     exitWebmPath: '/media/webm/background-explore-frame-end.webm',
+    exitWebmByTarget: {
+      lore: '/media/webm/background-explore-frame-end-to-targets.webm',
+    },
     posterPath: '/media/backgrounds/background-explore.webp',
     enabled: true,
     revealAtSeconds: 3,
@@ -45,8 +52,10 @@ export const SCENE_WEBM_SLOTS: Record<SceneId, SceneMediaSlot> = {
   },
   lore: {
     sceneId: 'lore',
-    introWebmPath: '/media/webm/lore.webm',
-    enabled: false,
+    backgroundImagePath: '/media/backgrounds/background-lore.webp',
+    enabled: true,
+    revealAtSeconds: 0,
+    exitRetractAtSeconds: 0,
   },
   about: {
     sceneId: 'about',

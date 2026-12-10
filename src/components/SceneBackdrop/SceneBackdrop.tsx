@@ -6,7 +6,7 @@ export type BackdropMode = 'intro' | 'loop' | 'exit'
 export interface SceneBackdropProps {
   /** Identificador de la escena actualmente montada */
   sceneId: string
-  /** Fase actual del ciclo de 3 clips: intro -> loop -> exit */
+  /** Fase actual del ciclo: intro -> loop -> exit */
   mode: BackdropMode
   /** Video intro al entrar a la escena */
   introWebmSrc?: string
@@ -14,6 +14,8 @@ export interface SceneBackdropProps {
   loopWebmSrc?: string
   /** Video de salida al abandonar la escena hacia otra opción del menú */
   exitWebmSrc?: string
+  /** Imagen estática provisional para escenas sin WebM todavía (ej. 03 Lore) */
+  backgroundImageSrc?: string
   /** Imagen poster instantánea mientras arranca el frame 0 del intro */
   posterSrc?: string
   /** Arranca reproducción (false mientras corre el Preloader inicial) */
@@ -35,11 +37,9 @@ export interface SceneBackdropProps {
 }
 
 /**
- * Controlador genérico del ciclo WebM de 3 clips por escena:
- * 1) `intro` (*-frame.webm): arranca al 0s, dispara `onRevealCue` (4s en Hero / 3s en Locations),
- *    precarga diferida del loop y desmonta el intro al completar el fundido para liberar VRAM.
- * 2) `loop` (*-loop.webm): bucle nativo por hardware sin saltos.
- * 3) `exit` (*-end.webm): entra sobre el loop, dispara `onExitRetractCue` a 1.5s y `onExitComplete` al terminar.
+ * Controlador genérico de fondos por escena:
+ * - Soporta escenas WebM de 3 clips (`intro` -> `loop` -> `exit` personalizado por ruta)
+ *   y escenas con imagen estática provisional (`backgroundImageSrc`, ej. 03 Lore).
  */
 export function SceneBackdrop({
   sceneId,
@@ -47,6 +47,7 @@ export function SceneBackdrop({
   introWebmSrc,
   loopWebmSrc,
   exitWebmSrc,
+  backgroundImageSrc,
   posterSrc,
   isStarted = true,
   revealAtSeconds = 3,
@@ -113,7 +114,7 @@ export function SceneBackdrop({
     }
   }, [introWebmSrc])
 
-  // 2. Fase 'intro': reproduce *-frame.webm, dispara reveal en revealAtSeconds y releva a *-loop.webm
+  // 2. Fase 'intro': reproduce *-frame.webm (o dispara reveal inmediato si es escena de imagen estática)
   useEffect(() => {
     if (mode !== 'intro') return
 
@@ -138,6 +139,7 @@ export function SceneBackdrop({
       onRevealCueRef.current?.()
     }
 
+    // Escena con imagen estática (sin video intro, ej. 03 Lore por ahora)
     if (!introVideo || !introWebmSrc) {
       fireReveal()
       onIntroFinishedRef.current?.()
@@ -245,12 +247,13 @@ export function SceneBackdrop({
     if (mode !== 'loop') return
 
     const loopVideo = loopVideoRef.current
+    if (!loopVideo) return
+
     const prefersReducedMotion = window.matchMedia(
       '(prefers-reduced-motion: reduce)',
     ).matches
 
     const syncVisibility = () => {
-      if (!loopVideo) return
       if (document.hidden || prefersReducedMotion) {
         loopVideo.pause()
       } else {
@@ -266,8 +269,7 @@ export function SceneBackdrop({
     }
   }, [mode])
 
-  // 4. Fase 'exit': reproduce *-end.webm completo (3s en Hero o ~9s en Locations),
-  //    retrae el contenido a 1.5s y notifica `onExitComplete` al terminar el video
+  // 4. Fase 'exit': reproduce el clip de salida específico de la ruta (o transición rápida si no hay clip)
   useEffect(() => {
     if (mode !== 'exit') return
 
@@ -293,9 +295,10 @@ export function SceneBackdrop({
       onExitCompleteRef.current?.()
     }
 
+    // Escena sin video de salida aún (ej. saliendo de 03 Lore mientras usa imagen estática)
     if (!exitVideo || !exitWebmSrc) {
       fireRetract()
-      const t = window.setTimeout(fireComplete, 800)
+      const t = window.setTimeout(fireComplete, 280)
       return () => window.clearTimeout(t)
     }
 
@@ -317,7 +320,6 @@ export function SceneBackdrop({
       setExitVisible(true)
     })
 
-    // Pausa el video inferior en cuanto el clip de salida cubrió el viewport
     pauseUnderneathTimer = window.setTimeout(() => {
       introVideo?.pause()
       loopVideo?.pause()
@@ -344,7 +346,6 @@ export function SceneBackdrop({
       fireRetract,
       Math.round((exitRetractAtSeconds + 0.8) * 1000),
     )
-    // Timeout generoso para soportar tanto clips de salida de 3s como de 9–10s sin cortarlos antes
     const fallbackComplete = window.setTimeout(fireComplete, 12000)
 
     exitVideo.addEventListener('ended', fireComplete)
@@ -375,7 +376,17 @@ export function SceneBackdrop({
       data-backdrop-mode={mode}
       aria-hidden="true"
     >
-      {/* Capa intro: se desmonta al completar el relevo hacia loop para liberar VRAM */}
+      {/* Escena con imagen estática provisional (ej. 03 Lore -> background-lore.webp) */}
+      {!introWebmSrc && backgroundImageSrc ? (
+        <img
+          src={backgroundImageSrc}
+          alt=""
+          className={styles.media}
+          decoding="async"
+        />
+      ) : null}
+
+      {/* Capa intro WebM: se desmonta al completar el relevo hacia loop para liberar VRAM */}
       {introWebmSrc && !introReleased ? (
         <video
           ref={introVideoRef}
@@ -405,19 +416,19 @@ export function SceneBackdrop({
         </video>
       ) : null}
 
-      {/* Capa de salida al navegar hacia otra sección */}
-      {exitWebmSrc ? (
+      {/* Capa de salida montada bajo demanda con key={exitWebmSrc} para soportar clips distintos según el destino */}
+      {mode === 'exit' && exitWebmSrc ? (
         <video
+          key={exitWebmSrc}
           ref={exitVideoRef}
+          src={exitWebmSrc}
           className={`${styles.media} ${styles.exitLayer} ${
             showExitLayer ? styles.visibleFast : ''
           }`}
           muted
           playsInline
-          preload="metadata"
-        >
-          <source src={exitWebmSrc} type="video/webm" />
-        </video>
+          preload="auto"
+        />
       ) : null}
     </div>
   )

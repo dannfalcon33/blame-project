@@ -17,8 +17,9 @@ gsap.registerPlugin(useGSAP)
 export interface LocationsSceneProps {
   /** Activa al segundo 3s de background-explore-frame.webm */
   isRevealed: boolean
-  /** Activa al segundo 1.5s de background-explore-frame-end.webm para recoger el contenido */
+  /** Activa al segundo 1.5s del video de salida para recoger el contenido */
   isExiting: boolean
+  onAboutLore: () => void
   onBackToExplore: () => void
 }
 
@@ -61,6 +62,7 @@ function renderAlphabetChars(text: string, lineKey: string) {
 export function LocationsScene({
   isRevealed,
   isExiting,
+  onAboutLore,
   onBackToExplore,
 }: LocationsSceneProps) {
   const sceneRef = useRef<HTMLDivElement | null>(null)
@@ -390,7 +392,12 @@ export function LocationsScene({
 
         <div className={styles.ctaGroup} data-loc="cta-group">
           <div className={styles.ctaItem} data-loc="cta-item">
-            <HudButton label={LOCATIONS_CONTENT.primaryCta} icon="reticle" showArrow />
+            <HudButton
+              label={LOCATIONS_CONTENT.primaryCta}
+              icon="reticle"
+              showArrow
+              onClick={onAboutLore}
+            />
           </div>
           <div className={styles.ctaItem} data-loc="cta-item">
             <HudButton
