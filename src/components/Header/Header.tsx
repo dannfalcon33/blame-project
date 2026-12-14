@@ -19,7 +19,15 @@ function generateSyntheticCoords(): string {
   return `${coordA}°${axisA} ${coordB}°${axisB}`
 }
 
-export function Header() {
+export interface HeaderProps {
+  isMobileMenuOpen?: boolean
+  onToggleMobileMenu?: () => void
+}
+
+export function Header({
+  isMobileMenuOpen = false,
+  onToggleMobileMenu,
+}: HeaderProps) {
   const { t } = useLanguage()
   const coordsRef = useRef<HTMLSpanElement | null>(null)
 
@@ -111,6 +119,27 @@ export function Header() {
             {INITIAL_SYNTHETIC_COORDS}
           </span>
         </div>
+
+        {/* Botón toggle responsive (<= 1024px) ubicado al lado de la mirilla roja */}
+        {onToggleMobileMenu ? (
+          <button
+            type="button"
+            className={`${styles.menuToggle} ${
+              isMobileMenuOpen ? styles.menuToggleOpen : ''
+            }`}
+            data-hud="header-item"
+            aria-expanded={isMobileMenuOpen}
+            aria-controls="mobile-fullscreen-nav"
+            aria-label={
+              isMobileMenuOpen ? t.header.menuCloseAria : t.header.menuOpenAria
+            }
+            onClick={onToggleMobileMenu}
+          >
+            <span className={styles.toggleBar} aria-hidden="true" />
+            <span className={styles.toggleBar} aria-hidden="true" />
+            <span className={styles.toggleBar} aria-hidden="true" />
+          </button>
+        ) : null}
       </div>
     </header>
   )

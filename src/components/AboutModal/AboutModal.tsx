@@ -183,31 +183,28 @@ export function AboutModal({ item, onClose }: AboutModalProps) {
         '(prefers-reduced-motion: reduce)',
       ).matches
 
+      const animatedEls = [
+        headerEl,
+        titleEl,
+        artistSidebar,
+        artistHeading,
+        artistWorks,
+        ...gridItems,
+        closeWrap,
+      ].filter((el): el is HTMLElement => el !== null)
+
       if (prefersReducedMotion) {
         item.artistProfile?.bioParagraphs.forEach((text, idx) => {
           if (pTextEls[idx]) pTextEls[idx].textContent = text
         })
-        gsap.set(
-          [
-            overlay,
-            dialog,
-            headerEl,
-            titleEl,
-            artistSidebar,
-            artistHeading,
-            artistWorks,
-            ...gridItems,
-            closeWrap,
-          ],
-          {
-            autoAlpha: 1,
-            scaleX: 1,
-            scaleY: 1,
-            x: 0,
-            y: 0,
-            filter: 'none',
-          },
-        )
+        gsap.set([overlay, dialog, ...animatedEls], {
+          autoAlpha: 1,
+          scaleX: 1,
+          scaleY: 1,
+          x: 0,
+          y: 0,
+          filter: 'none',
+        })
         return
       }
 
@@ -219,18 +216,9 @@ export function AboutModal({ item, onClose }: AboutModalProps) {
         transformOrigin: 'center center',
         filter: 'brightness(2.6) contrast(1.8)',
       })
-      gsap.set(
-        [
-          headerEl,
-          titleEl,
-          artistSidebar,
-          artistHeading,
-          artistWorks,
-          ...gridItems,
-          closeWrap,
-        ],
-        { autoAlpha: 0 },
-      )
+      if (animatedEls.length > 0) {
+        gsap.set(animatedEls, { autoAlpha: 0 })
+      }
 
       const tl = gsap.timeline()
 
@@ -359,7 +347,7 @@ export function AboutModal({ item, onClose }: AboutModalProps) {
         }
       }
     },
-    { scope: overlayRef, dependencies: [item?.id] },
+    { dependencies: [item?.id] },
   )
 
   if (!item) return null

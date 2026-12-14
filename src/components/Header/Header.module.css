@@ -130,6 +130,89 @@
     min-width: 21ch;
   }
 
+  .menuToggle {
+    display: none;
+    position: relative;
+    width: 2.35rem;
+    height: 2.35rem;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    flex-shrink: 0;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    background: rgba(14, 16, 22, 0.78);
+    clip-path: polygon(
+      7px 0,
+      100% 0,
+      100% calc(100% - 7px),
+      calc(100% - 7px) 100%,
+      0 100%,
+      0 7px
+    );
+    transition:
+      border-color var(--dur-hover) var(--ease-hud),
+      background-color var(--dur-hover) var(--ease-hud),
+      box-shadow var(--dur-hover) var(--ease-hud);
+  }
+
+  .menuToggle:hover,
+  .menuToggle:focus-visible,
+  .menuToggleOpen {
+    border-color: var(--color-red-bright);
+    background: rgba(96, 12, 18, 0.56);
+    box-shadow: 0 0 14px rgba(235, 28, 38, 0.45);
+    outline: none;
+  }
+
+  .toggleBar {
+    display: block;
+    width: 1.1rem;
+    height: 1.6px;
+    background-color: var(--color-text-primary);
+    transition:
+      transform 260ms var(--ease-hud),
+      opacity 180ms var(--ease-hud),
+      background-color 220ms var(--ease-hud),
+      box-shadow 220ms var(--ease-hud);
+  }
+
+  .menuToggle:hover .toggleBar,
+  .menuToggleOpen .toggleBar {
+    background-color: var(--color-red-bright);
+    box-shadow: 0 0 6px var(--color-red-glow-intense);
+  }
+
+  .menuToggleOpen .toggleBar:nth-child(1) {
+    transform: translateY(6.6px) rotate(45deg);
+  }
+
+  .menuToggleOpen .toggleBar:nth-child(2) {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+
+  .menuToggleOpen .toggleBar:nth-child(3) {
+    transform: translateY(-6.6px) rotate(-45deg);
+  }
+
+  @media (max-width: 1024px) {
+    .telemetryText {
+      order: 1;
+      align-items: flex-end;
+      text-align: right;
+    }
+
+    .radarWrap {
+      order: 2;
+    }
+
+    .menuToggle {
+      display: inline-flex;
+      order: 3;
+    }
+  }
+
   @media (max-width: 640px) {
     .telemetryText {
       display: none;

@@ -173,8 +173,12 @@ export function TrailerModal({
         '(prefers-reduced-motion: reduce)',
       ).matches
 
+      const animatedEls = [headerEl, stageEl, closeWrap].filter(
+        (el): el is HTMLElement => el !== null,
+      )
+
       if (prefersReducedMotion) {
-        gsap.set([overlay, dialog, headerEl, stageEl, closeWrap], {
+        gsap.set([overlay, dialog, ...animatedEls], {
           autoAlpha: 1,
           scaleX: 1,
           scaleY: 1,
@@ -193,7 +197,9 @@ export function TrailerModal({
         transformOrigin: 'center center',
         filter: 'brightness(2.6) contrast(1.8)',
       })
-      gsap.set([headerEl, stageEl, closeWrap], { autoAlpha: 0 })
+      if (animatedEls.length > 0) {
+        gsap.set(animatedEls, { autoAlpha: 0 })
+      }
 
       const tl = gsap.timeline()
 
@@ -269,7 +275,7 @@ export function TrailerModal({
         )
       }
     },
-    { scope: overlayRef, dependencies: [isOpen] },
+    { dependencies: [isOpen] },
   )
 
   if (!isOpen) return null

@@ -6,6 +6,7 @@ import { SceneBackdrop, type BackdropMode } from './components/SceneBackdrop'
 import { Header } from './components/Header'
 import { HudLeftRail } from './components/HudLeftRail'
 import { SideNav } from './components/SideNav'
+import { MobileNavOverlay } from './components/MobileNavOverlay'
 import { FooterStrip } from './components/FooterStrip'
 import { HeroScene } from './scenes/HeroScene'
 import { LocationsScene } from './scenes/LocationsScene'
@@ -37,6 +38,7 @@ export function App() {
   const [backdropMode, setBackdropMode] = useState<BackdropMode>('intro')
   const [isSceneExiting, setIsSceneExiting] = useState(false)
   const [isTransitioning, setIsTransitioning] = useState(false)
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
 
   const currentMedia = SCENE_WEBM_SLOTS[mountedScene]
 
@@ -188,6 +190,7 @@ export function App() {
       pendingTargetRef.current = target
       setExitTargetScene(target)
       setActiveScene(target)
+      setIsMobileMenuOpen(false)
       setIsTransitioning(true)
       setIsSideNavRevealed(true)
       setBackdropMode('exit')
@@ -228,7 +231,10 @@ export function App() {
 
       {/* Capa 2: Cascarón HUD persistente (Header, LeftRail, SideNav y Footer NO desaparecen al navegar) */}
       <div ref={hudShellRef} className={`stage-hud ${styles.shell}`}>
-        <Header />
+        <Header
+          isMobileMenuOpen={isMobileMenuOpen}
+          onToggleMobileMenu={() => setIsMobileMenuOpen((prev) => !prev)}
+        />
 
         <HudLeftRail isScanning={isStageStarted} />
 
@@ -273,6 +279,14 @@ export function App() {
 
         <FooterStrip language={language} onSelectLanguage={setLanguage} />
       </div>
+
+      {/* Menú desplegable a pantalla completa (100%) para responsive <= 1024px */}
+      <MobileNavOverlay
+        isOpen={isMobileMenuOpen}
+        activeScene={activeScene}
+        onSelectScene={handleNavigateScene}
+        onClose={() => setIsMobileMenuOpen(false)}
+      />
 
       {/* Capa 3: Overlay reservado para efectos de transición futuros */}
       <div className="stage-transition-overlay" aria-hidden="true" />

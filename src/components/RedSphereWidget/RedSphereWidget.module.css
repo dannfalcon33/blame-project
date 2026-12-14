@@ -216,16 +216,104 @@
     }
   }
 
-  @media (max-width: 1024px) {
+  /* Tablet (641px - 1024px): versión compacta a la derecha con esfera arriba y telemetría debajo (sin recortar el objeto 3D) */
+  @media (min-width: 641px) and (max-width: 1024px) {
     .widget {
-      flex: 1 1 auto;
-      width: 100%;
+      flex: 0 0 clamp(10.8rem, 23vw, 13.8rem);
+      width: auto;
       height: auto;
-      min-height: 11rem;
+      min-height: 0;
+    }
+
+    .content {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      justify-content: space-between;
+      gap: 0.35rem;
+      padding: 0.65rem 0.8rem 0.7rem;
     }
 
     .sphereViewport {
-      min-height: 9.5rem;
+      flex: 1 1 auto;
+      width: 100%;
+      min-height: 6.4rem;
+      max-height: 7.8rem;
+    }
+
+    .telemetry {
+      height: auto;
+      align-items: center;
+      text-align: center;
+      gap: 0.32rem;
+      padding-block: 0;
+    }
+
+    .headerBlock {
+      align-items: center;
+    }
+
+    .title {
+      font-size: 0.68rem;
+      letter-spacing: 0.12em;
+    }
+
+    .subtitle {
+      font-size: 0.52rem;
+    }
+
+    .statusRow {
+      justify-content: center;
+    }
+
+    .statusText {
+      font-size: 0.62rem;
+      letter-spacing: 0.14em;
+    }
+
+    .spectrum {
+      width: 100%;
+      height: 1.15rem;
+    }
+  }
+
+  /* Móvil (<= 640px): debajo de Destinations, más compacto y ligero en altura */
+  @media (max-width: 640px) {
+    .widget {
+      flex: 0 0 auto;
+      width: 100%;
+      min-height: 7.4rem;
+    }
+
+    .content {
+      grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);
+      gap: 0.55rem;
+      padding: 0.55rem 0.9rem 0.55rem 0.6rem;
+    }
+
+    .sphereViewport {
+      min-height: 6rem;
+      max-height: 6.9rem;
+    }
+
+    .telemetry {
+      padding-block: 0.2rem;
+    }
+
+    .title {
+      font-size: 0.72rem;
+    }
+
+    .subtitle {
+      font-size: 0.56rem;
+    }
+
+    .statusText {
+      font-size: 0.66rem;
+    }
+
+    .spectrum {
+      height: 1.15rem;
     }
   }
 }

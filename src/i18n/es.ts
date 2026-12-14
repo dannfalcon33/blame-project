@@ -13,6 +13,9 @@ export const ES_TRANSLATIONS: SiteTranslations = {
     brandTitle: 'RED ESFERA',
     brandSubtitle: 'PORTAL INTERACTIVO',
     telemetryLabel: 'NÚCLEO RED ESFERA',
+    menuOpenAria: 'Abrir menú de navegación',
+    menuCloseAria: 'Cerrar menú de navegación',
+    menuEyebrow: '// NAVEGACIÓN DEL SISTEMA',
   },
   footer: {
     portalLabel: 'PORTAL RED ESFERA',
@@ -110,6 +113,12 @@ export const ES_TRANSLATIONS: SiteTranslations = {
     eyebrow: '// RADAR TÁCTICO RED ESFERA — RUTA 01 → 05',
     title: 'MAPA DE NAVEGACIÓN DE SECTORES',
     legend: 'RUTA DE TRÁNSITO ACTIVA // PROYECCIÓN RADAR FIJA',
+    mobileHint: 'ARRASTRA PARA MOVER // PELLIZCA PARA ZOOM',
+    panMode: 'MOVER',
+    orbitMode: 'ROTAR',
+    resetAria: 'Restablecer vista del mapa',
+    zoomInAria: 'Acercar mapa',
+    zoomOutAria: 'Alejar mapa',
     closeLabel: 'CERRAR MAPA',
     nodes: {
       city: { label: 'LA CIUDAD', sector: 'ESTRATO 4082' },

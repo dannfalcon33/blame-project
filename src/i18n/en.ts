@@ -14,6 +14,9 @@ export const EN_TRANSLATIONS: SiteTranslations = {
     brandTitle: HERO_CONTENT.brand.title,
     brandSubtitle: HERO_CONTENT.brand.subtitle,
     telemetryLabel: HERO_CONTENT.telemetry.label,
+    menuOpenAria: 'Open navigation menu',
+    menuCloseAria: 'Close navigation menu',
+    menuEyebrow: '// SYSTEM NAVIGATION',
   },
   footer: {
     portalLabel: HERO_CONTENT.footer.portalLabel,
@@ -59,6 +62,12 @@ export const EN_TRANSLATIONS: SiteTranslations = {
     eyebrow: '// RED SPHERE TACTICAL RADAR — ROUTE 01 → 05',
     title: 'SECTOR NAVIGATION MAP',
     legend: 'ACTIVE TRAVERSAL PATH // LOCKED RADAR PROJECTION',
+    mobileHint: 'DRAG TO MOVE // PINCH TO ZOOM',
+    panMode: 'MOVE',
+    orbitMode: 'ROTATE',
+    resetAria: 'Reset map view',
+    zoomInAria: 'Zoom in map',
+    zoomOutAria: 'Zoom out map',
     closeLabel: 'CLOSE MAP',
     nodes: {
       city: { label: 'THE CITY', sector: 'STRATA 4082' },

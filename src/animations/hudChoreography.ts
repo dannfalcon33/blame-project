@@ -193,6 +193,8 @@ export function createAlphabetDecodeTimeline(
 
 /**
  * Efecto de tipeado estilo teclado con cursor rojo parpadeante opcional.
+ * Todos los tweens del cursor viven directamente en la timeline (sin callbacks asíncronos
+ * que puedan disparar "Invalid scope" si el componente se desmonta a mitad del tipeado).
  */
 export function createTypewriterTimeline(
   textEl: HTMLElement,
@@ -207,43 +209,56 @@ export function createTypewriterTimeline(
   const caretEl = options?.caretEl ?? null
   const hideCaretOnComplete = options?.hideCaretOnComplete ?? true
   const proxy = { chars: 0 }
-  let caretBlink: gsap.core.Tween | null = null
 
   const tl = gsap.timeline()
 
   if (caretEl) {
-    tl.call(() => {
-      gsap.set(caretEl, { opacity: 1 })
-      caretBlink = gsap.to(caretEl, {
+    const blinkCycles = Math.max(1, Math.floor(duration / 0.24))
+    tl.set(caretEl, { opacity: 1 }, 0)
+    tl.to(
+      caretEl,
+      {
         opacity: 0.12,
         duration: 0.24,
-        repeat: -1,
+        repeat: blinkCycles,
         yoyo: true,
         ease: 'steps(1)',
-      })
-    })
+      },
+      0,
+    )
   }
 
-  tl.to(proxy, {
-    chars: fullText.length,
-    duration,
-    ease: 'none',
-    onUpdate: () => {
-      textEl.textContent = fullText.slice(0, Math.round(proxy.chars))
+  tl.to(
+    proxy,
+    {
+      chars: fullText.length,
+      duration,
+      ease: 'none',
+      onUpdate: () => {
+        if (textEl.isConnected) {
+          textEl.textContent = fullText.slice(0, Math.round(proxy.chars))
+        }
+      },
+      onComplete: () => {
+        if (textEl.isConnected) {
+          textEl.textContent = fullText
+        }
+      },
     },
-    onComplete: () => {
-      textEl.textContent = fullText
-      caretBlink?.kill()
-      if (caretEl && hideCaretOnComplete) {
-        gsap.to(caretEl, {
-          opacity: 0,
-          duration: 0.22,
-          delay: 0.16,
-          ease: 'power2.out',
-        })
-      }
-    },
-  })
+    0,
+  )
+
+  if (caretEl && hideCaretOnComplete) {
+    tl.to(
+      caretEl,
+      {
+        opacity: 0,
+        duration: 0.22,
+        ease: 'power2.out',
+      },
+      duration + 0.12,
+    )
+  }
 
   return tl
 }

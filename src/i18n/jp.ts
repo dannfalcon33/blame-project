@@ -13,6 +13,9 @@ export const JP_TRANSLATIONS: SiteTranslations = {
     brandTitle: 'RED SPHERE',
     brandSubtitle: 'インタラクティブ・ポータル',
     telemetryLabel: 'レッドスフィア中枢',
+    menuOpenAria: 'ナビゲーションメニューを開く',
+    menuCloseAria: 'ナビゲーションメニューを閉じる',
+    menuEyebrow: '// システム・ナビゲーション',
   },
   footer: {
     portalLabel: 'レッドスフィア・ポータル',
@@ -109,6 +112,12 @@ export const JP_TRANSLATIONS: SiteTranslations = {
     eyebrow: '// レッドスフィア戦術レーダー — 経路 01 → 05',
     title: 'セクター航行マップ',
     legend: '現行探索ルート // 固定レーダー投影',
+    mobileHint: 'ドラッグで移動 // ピンチで拡大縮小',
+    panMode: '移動',
+    orbitMode: '回転',
+    resetAria: 'マップ視点をリセット',
+    zoomInAria: 'マップを拡大',
+    zoomOutAria: 'マップを縮小',
     closeLabel: 'マップを閉じる',
     nodes: {
       city: { label: '階層都市', sector: '階層 4082' },

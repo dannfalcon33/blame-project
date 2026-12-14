@@ -8,10 +8,24 @@ export interface ProjectedMapNode {
   xPct: number
   yPct: number
   isCore?: boolean
+  visible?: boolean
+}
+
+export type MapControlMode = 'pan' | 'orbit'
+
+export interface RedSphereMapOptions {
+  /** Habilita movimiento/zoom/órbita táctil y por puntero (usado en responsive <= 1024px) */
+  interactive?: boolean
+  /** Callback de proyección en tiempo real al mover la cámara */
+  onProjectUpdate?: (nodes: ProjectedMapNode[]) => void
 }
 
 export interface RedSphereMapController {
   resize: (width: number, height: number) => ProjectedMapNode[]
+  setInteractive: (enabled: boolean) => void
+  setControlMode: (mode: MapControlMode) => void
+  zoomBy: (delta: number) => void
+  resetView: () => void
   dispose: () => void
 }
 
@@ -90,6 +104,7 @@ function createRadialGlowTexture(
   }
 
   const tex = new THREE.CanvasTexture(canvas)
+  tex.flipY = false
   tex.needsUpdate = true
   return tex
 }
@@ -223,15 +238,21 @@ function buildMegastructureLinework(baseY: number): THREE.BufferGeometry {
 }
 
 /**
- * Escena WebGL fija tipo radar táctico 3D de la Red Esfera:
- * - Sin rotación ni desplazamiento manual (cámara fija de mapa radar).
- * - Todo el mapa en líneas rojas (grilla radar, anillos de alcance, barrido radar,
- *   megaestructura wireframe y gran Red Esfera en el núcleo 05).
- * - 5 ubicaciones marcadas con balizas 3D y conectadas por un camino continuo con pulsos en movimiento.
+ * Escena WebGL tipo radar táctico 3D de la Red Esfera:
+ * - En escritorio (>1024px): cámara fija de mapa radar.
+ * - En responsive (<=1024px, `interactive: true`): permite desplazarse (pan), rotar (orbit)
+ *   y hacer zoom (pinch / rueda / botones) para visualizar todo el mapa 3D y sus 5 nodos.
  */
 export function createRedSphereMapScene(
   canvas: HTMLCanvasElement,
+  options?: RedSphereMapOptions,
 ): RedSphereMapController {
+  const existingGl = canvas.getContext('webgl2') ?? canvas.getContext('webgl')
+  if (existingGl) {
+    existingGl.pixelStorei(existingGl.UNPACK_FLIP_Y_WEBGL, 0)
+    existingGl.pixelStorei(existingGl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, 0)
+  }
+
   const renderer = new THREE.WebGLRenderer({
     canvas,
     alpha: true,
@@ -242,12 +263,37 @@ export function createRedSphereMapScene(
   renderer.setClearColor(0x000000, 0)
 
   const scene = new THREE.Scene()
-  scene.fog = new THREE.FogExp2(0x070406, 0.042)
+  scene.fog = new THREE.FogExp2(0x070406, 0.036)
 
-  // Cámara fija tipo radar táctico isométrico (no rotar ni mover)
-  const camera = new THREE.PerspectiveCamera(38, 16 / 9, 0.1, 80)
-  camera.position.set(0.15, 6.2, 9.85)
-  camera.lookAt(0.1, 0.2, 0.15)
+  // Parámetros base de cámara isométrica (idénticos al encuadre original de escritorio)
+  const DEFAULT_TARGET = new THREE.Vector3(0.1, 0.2, 0.15)
+  const DEFAULT_OFFSET = new THREE.Vector3(0.05, 6.0, 9.7)
+  const DEFAULT_SPHERICAL = new THREE.Spherical().setFromVector3(DEFAULT_OFFSET)
+
+  const camera = new THREE.PerspectiveCamera(38, 16 / 9, 0.1, 100)
+  let interactive = options?.interactive ?? false
+  let controlMode: MapControlMode = 'pan'
+  let viewportWidth = 960
+  let viewportHeight = 540
+  let baseRadius = DEFAULT_SPHERICAL.radius
+
+  // Estado actual y objetivo (para inercia/damping suave al arrastrar)
+  const curTarget = DEFAULT_TARGET.clone()
+  const goalTarget = DEFAULT_TARGET.clone()
+  let curRadius = DEFAULT_SPHERICAL.radius
+  let goalRadius = DEFAULT_SPHERICAL.radius
+  let curTheta = DEFAULT_SPHERICAL.theta
+  let goalTheta = DEFAULT_SPHERICAL.theta
+  let curPhi = DEFAULT_SPHERICAL.phi
+  let goalPhi = DEFAULT_SPHERICAL.phi
+
+  const applyCameraTransform = () => {
+    const sph = new THREE.Spherical(curRadius, curPhi, curTheta)
+    const offset = new THREE.Vector3().setFromSpherical(sph)
+    camera.position.copy(curTarget).add(offset)
+    camera.lookAt(curTarget)
+  }
+  applyCameraTransform()
 
   const disposables: Array<{ dispose: () => void }> = []
   const baseY = -1.15
@@ -551,23 +597,190 @@ export function createRedSphereMapScene(
     camera.updateMatrixWorld()
     return RADAR_WAYPOINTS.map((wp, i) => {
       const projected = waypointVectors[i].clone().project(camera)
+      const xPct = ((projected.x + 1) / 2) * 100
+      const yPct = ((1 - projected.y) / 2) * 100
+      const visible =
+        projected.z >= -1 &&
+        projected.z <= 1 &&
+        xPct >= -15 &&
+        xPct <= 115 &&
+        yPct >= -15 &&
+        yPct <= 115
       return {
         id: wp.id,
         index: wp.index,
         label: wp.label,
         sector: wp.sector,
-        xPct: ((projected.x + 1) / 2) * 100,
-        yPct: ((1 - projected.y) / 2) * 100,
+        xPct,
+        yPct,
         isCore: wp.isCore,
+        visible,
       }
     })
   }
 
+  const clampCameraGoals = () => {
+    goalTarget.x = THREE.MathUtils.clamp(goalTarget.x, -5.6, 5.4)
+    goalTarget.z = THREE.MathUtils.clamp(goalTarget.z, -3.6, 4.2)
+    goalPhi = THREE.MathUtils.clamp(goalPhi, 0.42, 1.32)
+    goalRadius = THREE.MathUtils.clamp(goalRadius, 6.4, Math.max(19.5, baseRadius * 1.45))
+  }
+
+  const computeBaseRadiusForAspect = (aspect: number): number => {
+    if (!interactive) return DEFAULT_SPHERICAL.radius
+    if (aspect < 1.25) {
+      // Aleja suavemente la cámara en pantallas verticales/estrechas para abarcar más ruta inicial
+      const narrowFactor = THREE.MathUtils.clamp(1.25 / Math.max(aspect, 0.48), 1, 1.62)
+      return DEFAULT_SPHERICAL.radius * narrowFactor
+    }
+    return DEFAULT_SPHERICAL.radius
+  }
+
+  const resetView = () => {
+    goalTarget.copy(DEFAULT_TARGET)
+    goalTheta = DEFAULT_SPHERICAL.theta
+    goalPhi = DEFAULT_SPHERICAL.phi
+    goalRadius = baseRadius
+  }
+
+  const setInteractive = (enabled: boolean) => {
+    if (interactive === enabled) return
+    interactive = enabled
+    baseRadius = computeBaseRadiusForAspect(viewportWidth / Math.max(1, viewportHeight))
+    resetView()
+    if (!enabled) {
+      curTarget.copy(goalTarget)
+      curTheta = goalTheta
+      curPhi = goalPhi
+      curRadius = goalRadius
+      applyCameraTransform()
+      renderer.render(scene, camera)
+      options?.onProjectUpdate?.(projectWaypoints())
+    }
+  }
+
+  const setControlMode = (mode: MapControlMode) => {
+    controlMode = mode
+  }
+
+  const zoomBy = (delta: number) => {
+    if (!interactive) return
+    goalRadius += delta
+    clampCameraGoals()
+  }
+
+  // Interacción táctil y con puntero (arrastre pan/órbita + pellizco 2 dedos + rueda)
+  const activePointers = new Map<number, { x: number; y: number }>()
+  let lastPinchDist: number | null = null
+  let activeDragMode: MapControlMode = 'pan'
+
+  const getPinchDistance = (): number | null => {
+    if (activePointers.size < 2) return null
+    const pts = Array.from(activePointers.values())
+    return Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y)
+  }
+
+  const panByPixels = (dx: number, dy: number) => {
+    const panScale = (curRadius / Math.max(viewportHeight, 260)) * 0.92
+    const forward = new THREE.Vector3()
+    camera.getWorldDirection(forward)
+    forward.y = 0
+    if (forward.lengthSq() > 0.0001) forward.normalize()
+    else forward.set(0, 0, -1)
+
+    const right = new THREE.Vector3().crossVectors(forward, THREE.Object3D.DEFAULT_UP).normalize()
+    goalTarget.addScaledVector(right, -dx * panScale)
+    goalTarget.addScaledVector(forward, dy * panScale)
+    clampCameraGoals()
+  }
+
+  const orbitByPixels = (dx: number, dy: number) => {
+    goalTheta -= dx * 0.0075
+    goalPhi -= dy * 0.006
+    clampCameraGoals()
+  }
+
+  const handlePointerDown = (e: PointerEvent) => {
+    if (!interactive) return
+    canvas.setPointerCapture(e.pointerId)
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    if (activePointers.size === 1) {
+      activeDragMode = e.button === 2 || e.shiftKey ? 'orbit' : controlMode
+      lastPinchDist = null
+    } else if (activePointers.size === 2) {
+      lastPinchDist = getPinchDistance()
+    }
+  }
+
+  const handlePointerMove = (e: PointerEvent) => {
+    if (!interactive || !activePointers.has(e.pointerId)) return
+    const prev = activePointers.get(e.pointerId)!
+    const dx = e.clientX - prev.x
+    const dy = e.clientY - prev.y
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
+
+    if (activePointers.size === 1) {
+      if (activeDragMode === 'orbit') {
+        orbitByPixels(dx, dy)
+      } else {
+        panByPixels(dx, dy)
+      }
+    } else if (activePointers.size === 2) {
+      const dist = getPinchDistance()
+      if (dist !== null && lastPinchDist !== null) {
+        const delta = (lastPinchDist - dist) * 0.04
+        goalRadius += delta
+        clampCameraGoals()
+      }
+      lastPinchDist = dist
+    }
+  }
+
+  const handlePointerUp = (e: PointerEvent) => {
+    activePointers.delete(e.pointerId)
+    if (canvas.hasPointerCapture(e.pointerId)) {
+      canvas.releasePointerCapture(e.pointerId)
+    }
+    if (activePointers.size < 2) {
+      lastPinchDist = null
+    }
+  }
+
+  const handleWheel = (e: WheelEvent) => {
+    if (!interactive) return
+    e.preventDefault()
+    goalRadius += e.deltaY * 0.01
+    clampCameraGoals()
+  }
+
+  const handleContextMenu = (e: MouseEvent) => {
+    if (interactive) e.preventDefault()
+  }
+
+  canvas.addEventListener('pointerdown', handlePointerDown)
+  canvas.addEventListener('pointermove', handlePointerMove)
+  canvas.addEventListener('pointerup', handlePointerUp)
+  canvas.addEventListener('pointercancel', handlePointerUp)
+  canvas.addEventListener('wheel', handleWheel, { passive: false })
+  canvas.addEventListener('contextmenu', handleContextMenu)
+
   const resize = (width: number, height: number): ProjectedMapNode[] => {
     const safeW = Math.max(1, Math.round(width))
     const safeH = Math.max(1, Math.round(height))
-    camera.aspect = safeW / safeH
+    viewportWidth = safeW
+    viewportHeight = safeH
+    const aspect = safeW / safeH
+    camera.aspect = aspect
     camera.updateProjectionMatrix()
+
+    const nextBaseRadius = computeBaseRadiusForAspect(aspect)
+    if (Math.abs(nextBaseRadius - baseRadius) > 0.05) {
+      baseRadius = nextBaseRadius
+      goalRadius = nextBaseRadius
+      curRadius = nextBaseRadius
+      applyCameraTransform()
+    }
+
     renderer.setSize(safeW, safeH, false)
     renderer.render(scene, camera)
     return projectWaypoints()
@@ -603,40 +816,83 @@ export function createRedSphereMapScene(
       const delta = Math.min(dtMs / 1000, 0.1)
       lastRenderTime = now
 
-      if (!prefersReducedMotion && !document.hidden) {
-        elapsedSec += delta
+      if (!document.hidden) {
+        let cameraMoved = false
 
-        // Barrido radar constante
-        sweepPivot.rotation.y -= delta * 0.48
+        if (interactive) {
+          const damp = 0.2
+          const nextX = THREE.MathUtils.lerp(curTarget.x, goalTarget.x, damp)
+          const nextZ = THREE.MathUtils.lerp(curTarget.z, goalTarget.z, damp)
+          const nextR = THREE.MathUtils.lerp(curRadius, goalRadius, damp)
+          const nextTheta = THREE.MathUtils.lerp(curTheta, goalTheta, damp)
+          const nextPhi = THREE.MathUtils.lerp(curPhi, goalPhi, damp)
 
-        // Pulso sutil en los anillos base de las 5 ubicaciones
-        pulseRings.forEach((ring, idx) => {
-          const wave = 1 + Math.sin(elapsedSec * 2.4 + idx * 0.95) * 0.16
-          ring.scale.set(wave, 1, wave)
-        })
+          if (
+            Math.abs(nextX - curTarget.x) > 0.0008 ||
+            Math.abs(nextZ - curTarget.z) > 0.0008 ||
+            Math.abs(nextR - curRadius) > 0.0008 ||
+            Math.abs(nextTheta - curTheta) > 0.0005 ||
+            Math.abs(nextPhi - curPhi) > 0.0005
+          ) {
+            curTarget.x = nextX
+            curTarget.z = nextZ
+            curRadius = nextR
+            curTheta = nextTheta
+            curPhi = nextPhi
+            applyCameraTransform()
+            cameraMoved = true
+          }
+        }
 
-        // Avance continuo de señales a lo largo de la ruta 01 -> 05
-        updateRoutePulses((elapsedSec * 0.14) % 1)
+        if (!prefersReducedMotion) {
+          elapsedSec += delta
 
-        renderer.render(scene, camera)
+          // Barrido radar constante
+          sweepPivot.rotation.y -= delta * 0.48
+
+          // Pulso sutil en los anillos base de las 5 ubicaciones
+          pulseRings.forEach((ring, idx) => {
+            const wave = 1 + Math.sin(elapsedSec * 2.4 + idx * 0.95) * 0.16
+            ring.scale.set(wave, 1, wave)
+          })
+
+          // Avance continuo de señales a lo largo de la ruta 01 -> 05
+          updateRoutePulses((elapsedSec * 0.14) % 1)
+        }
+
+        if (!prefersReducedMotion || cameraMoved) {
+          renderer.render(scene, camera)
+          if (cameraMoved) {
+            options?.onProjectUpdate?.(projectWaypoints())
+          }
+        }
       }
     }
 
-    if (!prefersReducedMotion) {
-      rafId = window.requestAnimationFrame(renderLoop)
-    }
-  }
-
-  if (!prefersReducedMotion) {
     rafId = window.requestAnimationFrame(renderLoop)
   }
 
+  rafId = window.requestAnimationFrame(renderLoop)
+
   return {
     resize,
+    setInteractive,
+    setControlMode,
+    zoomBy,
+    resetView,
     dispose: () => {
       isDisposed = true
       if (rafId !== null) window.cancelAnimationFrame(rafId)
+      canvas.removeEventListener('pointerdown', handlePointerDown)
+      canvas.removeEventListener('pointermove', handlePointerMove)
+      canvas.removeEventListener('pointerup', handlePointerUp)
+      canvas.removeEventListener('pointercancel', handlePointerUp)
+      canvas.removeEventListener('wheel', handleWheel)
+      canvas.removeEventListener('contextmenu', handleContextMenu)
       disposables.forEach((d) => d.dispose())
+      const gl = renderer.getContext()
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, 0)
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, 0)
       renderer.dispose()
     },
   }

@@ -28,9 +28,7 @@
 
   @media (max-width: 1024px) {
     .persistentSideNav {
-      position: static;
-      transform: none;
-      padding: 0 var(--stage-pad-x) 1rem;
+      display: none;
     }
   }
 }

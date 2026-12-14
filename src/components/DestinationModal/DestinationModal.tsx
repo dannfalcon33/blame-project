@@ -182,11 +182,15 @@ export function DestinationModal({ destination, onClose }: DestinationModalProps
         '(prefers-reduced-motion: reduce)',
       ).matches
 
+      const animatedEls = [headerMedia, sectorTag, titleEl, closeWrap].filter(
+        (el): el is HTMLElement => el !== null,
+      )
+
       if (prefersReducedMotion) {
         destination.paragraphs.forEach((text, i) => {
           if (pTextEls[i]) pTextEls[i].textContent = text
         })
-        gsap.set([overlay, dialog, headerMedia, sectorTag, titleEl, closeWrap], {
+        gsap.set([overlay, dialog, ...animatedEls], {
           autoAlpha: 1,
           scaleX: 1,
           scaleY: 1,
@@ -206,7 +210,9 @@ export function DestinationModal({ destination, onClose }: DestinationModalProps
         transformOrigin: 'center center',
         filter: 'brightness(2.6) contrast(1.8)',
       })
-      gsap.set([headerMedia, sectorTag, titleEl, closeWrap], { autoAlpha: 0 })
+      if (animatedEls.length > 0) {
+        gsap.set(animatedEls, { autoAlpha: 0 })
+      }
 
       const tl = gsap.timeline()
 
@@ -310,7 +316,7 @@ export function DestinationModal({ destination, onClose }: DestinationModalProps
         )
       })
     },
-    { scope: overlayRef, dependencies: [destination?.id] },
+    { dependencies: [destination?.id] },
   )
 
   if (!destination) return null

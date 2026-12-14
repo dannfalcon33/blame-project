@@ -47,11 +47,17 @@
     pointer-events: none;
   }
 
-  @media (max-width: 960px), (max-height: 600px) {
+  @media (max-width: 1024px), (max-height: 600px) {
     .red-sphere-stage {
       height: auto;
       min-height: 100dvh;
       overflow: visible;
+    }
+
+    .stage-atmosphere {
+      position: fixed;
+      inset: 0;
+      height: 100dvh;
     }
 
     .stage-hud {

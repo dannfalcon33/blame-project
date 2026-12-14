@@ -2,6 +2,7 @@ import * as THREE from 'three'
 
 export interface RedSphereController {
   resize: (width: number, height: number) => void
+  setAnimateIdle: (enabled: boolean) => void
   dispose: () => void
 }
 
@@ -30,6 +31,7 @@ function createNodeGlowTexture(): THREE.CanvasTexture {
   }
 
   const texture = new THREE.CanvasTexture(canvas)
+  texture.flipY = false
   texture.needsUpdate = true
   return texture
 }
@@ -54,6 +56,7 @@ function createAuraTexture(): THREE.CanvasTexture {
   }
 
   const texture = new THREE.CanvasTexture(canvas)
+  texture.flipY = false
   texture.needsUpdate = true
   return texture
 }
@@ -137,7 +140,14 @@ export function createRedSphereScene(
   canvas: HTMLCanvasElement,
   options: RedSphereOptions = {},
 ): RedSphereController {
-  const { animateIdle = true } = options
+  let isAnimatingIdle = options.animateIdle ?? true
+
+  // Restablece estados WebGL2 antes de instanciar el renderer (evita INVALID_OPERATION en texImage3D al remontar)
+  const existingGl = canvas.getContext('webgl2') ?? canvas.getContext('webgl')
+  if (existingGl) {
+    existingGl.pixelStorei(existingGl.UNPACK_FLIP_Y_WEBGL, 0)
+    existingGl.pixelStorei(existingGl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, 0)
+  }
 
   const renderer = new THREE.WebGLRenderer({
     canvas,
@@ -394,7 +404,7 @@ export function createRedSphereScene(
       const delta = Math.min(elapsedMs / 1000, 0.1)
       lastRenderTime = now
 
-      if (animateIdle && !prefersReducedMotion && !document.hidden) {
+      if (isAnimatingIdle && !prefersReducedMotion && !document.hidden) {
         sphereGroup.rotation.y += delta * 0.16
         orbitLoops[0].rotation.y -= delta * 0.12
         orbitLoops[1].rotation.y += delta * 0.09
@@ -402,24 +412,38 @@ export function createRedSphereScene(
       }
     }
 
-    if (animateIdle && !prefersReducedMotion) {
+    if (isAnimatingIdle && !prefersReducedMotion) {
+      rafId = window.requestAnimationFrame(renderFrame)
+    } else {
+      rafId = null
+    }
+  }
+
+  const setAnimateIdle = (enabled: boolean) => {
+    isAnimatingIdle = enabled
+    if (enabled && !prefersReducedMotion && !isDisposed && rafId === null) {
+      lastRenderTime = performance.now()
       rafId = window.requestAnimationFrame(renderFrame)
     }
   }
 
   renderer.render(scene, camera)
-  if (animateIdle && !prefersReducedMotion) {
+  if (isAnimatingIdle && !prefersReducedMotion) {
     rafId = window.requestAnimationFrame(renderFrame)
   }
 
   return {
     resize,
+    setAnimateIdle,
     dispose: () => {
       isDisposed = true
       if (rafId !== null) {
         window.cancelAnimationFrame(rafId)
       }
       disposables.forEach((item) => item.dispose())
+      const gl = renderer.getContext()
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, 0)
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, 0)
       renderer.dispose()
     },
   }

@@ -32,6 +32,8 @@ export function RedSphereWidget({ animateIdle = true }: RedSphereWidgetProps) {
   const widgetRef = useRef<HTMLElement | null>(null)
   const canvasWrapRef = useRef<HTMLDivElement | null>(null)
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
+  const controllerRef = useRef<RedSphereController | null>(null)
+  const animateIdleRef = useRef(animateIdle)
   const [size, setSize] = useState<BoxSize>({ width: 320, height: 210 })
 
   // Medición del marco HUD achaflanado (sin re-renders si el tamaño redondeado no cambia)
@@ -53,7 +55,7 @@ export function RedSphereWidget({ animateIdle = true }: RedSphereWidgetProps) {
     return () => observer.disconnect()
   }, [])
 
-  // Carga diferida (code-splitting) de Three.js para que el arranque y Preloader sean instantáneos
+  // Carga diferida (code-splitting) de Three.js creada una sola vez por montaje (evita recrear el contexto WebGL)
   useEffect(() => {
     const canvas = canvasRef.current
     const wrap = canvasWrapRef.current
@@ -66,7 +68,8 @@ export function RedSphereWidget({ animateIdle = true }: RedSphereWidgetProps) {
     void import('../../three/createRedSphereScene').then(({ createRedSphereScene }) => {
       if (disposed) return
 
-      controller = createRedSphereScene(canvas, { animateIdle })
+      controller = createRedSphereScene(canvas, { animateIdle: animateIdleRef.current })
+      controllerRef.current = controller
 
       const syncCanvasSize = () => {
         const w = wrap.clientWidth
@@ -85,7 +88,14 @@ export function RedSphereWidget({ animateIdle = true }: RedSphereWidgetProps) {
       disposed = true
       observer?.disconnect()
       controller?.dispose()
+      controllerRef.current = null
     }
+  }, [])
+
+  // Pausa/reanuda la rotación sin desmontar ni recrear WebGLRenderer
+  useEffect(() => {
+    animateIdleRef.current = animateIdle
+    controllerRef.current?.setAnimateIdle(animateIdle)
   }, [animateIdle])
 
   const { width, height } = size

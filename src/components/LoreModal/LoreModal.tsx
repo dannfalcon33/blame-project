@@ -205,21 +205,27 @@ export function LoreModal({ item, onClose }: LoreModalProps) {
         '(prefers-reduced-motion: reduce)',
       ).matches
 
+      const animatedEls = [
+        headerEl,
+        mediaEl,
+        titleEl,
+        ...charCols,
+        ...articleCols,
+        closeWrap,
+      ].filter((el): el is HTMLElement => el !== null)
+
       if (prefersReducedMotion) {
         item.columns?.forEach((col, idx) => {
           if (pTextEls[idx]) pTextEls[idx].textContent = col.body
         })
-        gsap.set(
-          [overlay, dialog, headerEl, mediaEl, titleEl, ...charCols, ...articleCols, closeWrap],
-          {
-            autoAlpha: 1,
-            scaleX: 1,
-            scaleY: 1,
-            x: 0,
-            y: 0,
-            filter: 'none',
-          },
-        )
+        gsap.set([overlay, dialog, ...animatedEls], {
+          autoAlpha: 1,
+          scaleX: 1,
+          scaleY: 1,
+          x: 0,
+          y: 0,
+          filter: 'none',
+        })
         return
       }
 
@@ -231,10 +237,9 @@ export function LoreModal({ item, onClose }: LoreModalProps) {
         transformOrigin: 'center center',
         filter: 'brightness(2.6) contrast(1.8)',
       })
-      gsap.set(
-        [headerEl, mediaEl, titleEl, ...charCols, ...articleCols, closeWrap],
-        { autoAlpha: 0 },
-      )
+      if (animatedEls.length > 0) {
+        gsap.set(animatedEls, { autoAlpha: 0 })
+      }
 
       const tl = gsap.timeline()
 
@@ -359,7 +364,7 @@ export function LoreModal({ item, onClose }: LoreModalProps) {
         })
       }
     },
-    { scope: overlayRef, dependencies: [item?.id] },
+    { dependencies: [item?.id] },
   )
 
   if (!item) return null

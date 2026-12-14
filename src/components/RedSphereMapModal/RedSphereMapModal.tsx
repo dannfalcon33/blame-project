@@ -6,6 +6,7 @@ import { HudButton } from '../HudButton'
 import { createTvTuneTimeline } from '../../animations/hudChoreography'
 import { useLanguage } from '../../i18n'
 import type {
+  MapControlMode,
   ProjectedMapNode,
   RedSphereMapController,
 } from '../../three/createRedSphereMapScene'
@@ -68,11 +69,14 @@ export function RedSphereMapModal({ isOpen, onClose }: RedSphereMapModalProps) {
   const dialogRef = useRef<HTMLDivElement | null>(null)
   const viewportRef = useRef<HTMLDivElement | null>(null)
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
+  const controllerRef = useRef<RedSphereMapController | null>(null)
+  const markerElsRef = useRef<Record<string, HTMLDivElement | null>>({})
   const isClosingRef = useRef(false)
   const glowFilterId = useId()
 
   const [size, setSize] = useState<BoxSize>({ width: 1120, height: 680 })
   const [projectedNodes, setProjectedNodes] = useState<ProjectedMapNode[]>([])
+  const [controlMode, setControlMode] = useState<MapControlMode>('pan')
 
   const handleAnimatedClose = useCallback(() => {
     if (isClosingRef.current) return
@@ -164,7 +168,7 @@ export function RedSphereMapModal({ isOpen, onClose }: RedSphereMapModalProps) {
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [isOpen, handleAnimatedClose])
 
-  // Carga diferida del mapa radar 3D en Three.js
+  // Carga diferida del mapa radar 3D en Three.js (interactivo en responsive <= 1024px)
   useEffect(() => {
     if (!isOpen) return
     const canvas = canvasRef.current
@@ -174,11 +178,30 @@ export function RedSphereMapModal({ isOpen, onClose }: RedSphereMapModalProps) {
     let disposed = false
     let controller: RedSphereMapController | null = null
     let observer: ResizeObserver | null = null
+    const mq = window.matchMedia('(max-width: 1024px)')
+
+    const applyMarkerDomPositions = (nodes: ProjectedMapNode[]) => {
+      nodes.forEach((node) => {
+        const el = markerElsRef.current[node.id]
+        if (!el) return
+        el.style.left = `${node.xPct}%`
+        el.style.top = `${node.yPct}%`
+        el.style.opacity = node.visible === false ? '0' : '1'
+      })
+    }
+
+    const handleMediaChange = (e: MediaQueryListEvent) => {
+      controller?.setInteractive(e.matches)
+    }
 
     void import('../../three/createRedSphereMapScene').then(({ createRedSphereMapScene }) => {
       if (disposed) return
 
-      controller = createRedSphereMapScene(canvas)
+      controller = createRedSphereMapScene(canvas, {
+        interactive: mq.matches,
+        onProjectUpdate: applyMarkerDomPositions,
+      })
+      controllerRef.current = controller
 
       const syncSize = () => {
         const w = wrap.clientWidth
@@ -192,14 +215,23 @@ export function RedSphereMapModal({ isOpen, onClose }: RedSphereMapModalProps) {
       syncSize()
       observer = new ResizeObserver(syncSize)
       observer.observe(wrap)
+      mq.addEventListener('change', handleMediaChange)
     })
 
     return () => {
       disposed = true
+      mq.removeEventListener('change', handleMediaChange)
       observer?.disconnect()
       controller?.dispose()
+      controllerRef.current = null
     }
   }, [isOpen])
+
+  const handleToggleControlMode = () => {
+    const next: MapControlMode = controlMode === 'pan' ? 'orbit' : 'pan'
+    setControlMode(next)
+    controllerRef.current?.setControlMode(next)
+  }
 
   // Coreografía de apertura idéntica a los modales de ubicación (holograma parpadeante)
   useGSAP(
@@ -216,8 +248,12 @@ export function RedSphereMapModal({ isOpen, onClose }: RedSphereMapModalProps) {
         '(prefers-reduced-motion: reduce)',
       ).matches
 
+      const animatedEls = [hudHeader, mapStage, closeWrap].filter(
+        (el): el is HTMLElement => el !== null,
+      )
+
       if (prefersReducedMotion) {
-        gsap.set([overlay, dialog, hudHeader, mapStage, closeWrap], {
+        gsap.set([overlay, dialog, ...animatedEls], {
           autoAlpha: 1,
           scaleX: 1,
           scaleY: 1,
@@ -236,7 +272,9 @@ export function RedSphereMapModal({ isOpen, onClose }: RedSphereMapModalProps) {
         transformOrigin: 'center center',
         filter: 'brightness(2.6) contrast(1.8)',
       })
-      gsap.set([hudHeader, mapStage, closeWrap], { autoAlpha: 0 })
+      if (animatedEls.length > 0) {
+        gsap.set(animatedEls, { autoAlpha: 0 })
+      }
 
       const tl = gsap.timeline()
 
@@ -314,7 +352,7 @@ export function RedSphereMapModal({ isOpen, onClose }: RedSphereMapModalProps) {
         )
       }
     },
-    { scope: overlayRef, dependencies: [isOpen] },
+    { dependencies: [isOpen] },
   )
 
   if (!isOpen) return null
@@ -392,10 +430,14 @@ export function RedSphereMapModal({ isOpen, onClose }: RedSphereMapModalProps) {
                 return (
                   <div
                     key={node.id}
+                    ref={(el) => {
+                      markerElsRef.current[node.id] = el
+                    }}
                     className={`${styles.marker} ${node.isCore ? styles.markerCore : ''}`}
                     style={{
                       left: `${node.xPct}%`,
                       top: `${node.yPct}%`,
+                      opacity: node.visible === false ? 0 : 1,
                     }}
                   >
                     <span className={styles.markerLead} aria-hidden="true" />
@@ -423,9 +465,47 @@ export function RedSphereMapModal({ isOpen, onClose }: RedSphereMapModalProps) {
               <span className={styles.hudEyebrow}>{t.mapModal.eyebrow}</span>
             </div>
             <h1 className={styles.hudTitle}>{t.mapModal.title}</h1>
+            <span className={styles.mobileHint}>{t.mapModal.mobileHint}</span>
           </div>
 
-          {/* Leyenda discreta inferior izquierda */}
+          {/* Controles táctiles/puntero para mover, rotar y hacer zoom (solo responsive <= 1024px) */}
+          <div className={styles.mobileControls}>
+            <button
+              type="button"
+              className={`${styles.ctrlBtn} ${styles.ctrlModeBtn} ${
+                controlMode === 'orbit' ? styles.ctrlActive : ''
+              }`}
+              onClick={handleToggleControlMode}
+            >
+              {controlMode === 'pan' ? t.mapModal.panMode : t.mapModal.orbitMode}
+            </button>
+            <button
+              type="button"
+              className={styles.ctrlBtn}
+              aria-label={t.mapModal.zoomInAria}
+              onClick={() => controllerRef.current?.zoomBy(-2.2)}
+            >
+              +
+            </button>
+            <button
+              type="button"
+              className={styles.ctrlBtn}
+              aria-label={t.mapModal.zoomOutAria}
+              onClick={() => controllerRef.current?.zoomBy(2.2)}
+            >
+              −
+            </button>
+            <button
+              type="button"
+              className={styles.ctrlBtn}
+              aria-label={t.mapModal.resetAria}
+              onClick={() => controllerRef.current?.resetView()}
+            >
+              ⟲
+            </button>
+          </div>
+
+          {/* Leyenda discreta inferior izquierda (escritorio) */}
           <div className={styles.routeLegend} aria-hidden="true">
             <span className={styles.legendLine} />
             <span>{t.mapModal.legend}</span>

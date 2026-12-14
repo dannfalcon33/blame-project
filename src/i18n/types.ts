@@ -18,6 +18,9 @@ export interface SiteTranslations {
     brandTitle: string
     brandSubtitle: string
     telemetryLabel: string
+    menuOpenAria: string
+    menuCloseAria: string
+    menuEyebrow: string
   }
   footer: {
     portalLabel: string
@@ -63,6 +66,12 @@ export interface SiteTranslations {
     eyebrow: string
     title: string
     legend: string
+    mobileHint: string
+    panMode: string
+    orbitMode: string
+    resetAria: string
+    zoomInAria: string
+    zoomOutAria: string
     closeLabel: string
     nodes: Record<string, MapNodeTranslation>
   }

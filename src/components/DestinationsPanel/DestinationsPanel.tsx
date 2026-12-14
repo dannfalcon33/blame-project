@@ -69,6 +69,24 @@ function buildPanelPolygon(w: number, h: number): string {
   ].join(' ')
 }
 
+/**
+ * Marco octogonal achaflanado idéntico al de RedSphereWidget para responsive (<= 1024px).
+ */
+function buildResponsiveOctagonFrame(w: number, h: number): string {
+  const cut = Math.round(Math.min(18, Math.max(12, Math.min(w, h) * 0.05)))
+  return [
+    `M ${cut} 1`,
+    `L ${w - cut} 1`,
+    `L ${w - 1} ${cut}`,
+    `L ${w - 1} ${h - cut}`,
+    `L ${w - cut} ${h - 1}`,
+    `L ${cut} ${h - 1}`,
+    `L 1 ${h - cut}`,
+    `L 1 ${cut}`,
+    'Z',
+  ].join(' ')
+}
+
 export function DestinationsPanel({
   onSelectDestination,
   onViewMap,
@@ -76,6 +94,16 @@ export function DestinationsPanel({
   const { t } = useLanguage()
   const panelRef = useRef<HTMLElement | null>(null)
   const [size, setSize] = useState<BoxSize>({ width: 960, height: 210 })
+  const [isResponsive, setIsResponsive] = useState(
+    () => typeof window !== 'undefined' && window.innerWidth <= 1024,
+  )
+
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 1024px)')
+    const onChange = (e: MediaQueryListEvent) => setIsResponsive(e.matches)
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
 
   useEffect(() => {
     const el = panelRef.current
@@ -96,7 +124,9 @@ export function DestinationsPanel({
   }, [])
 
   const { width, height } = size
-  const panelPath = buildPanelPolygon(width, height)
+  const panelPath = isResponsive
+    ? buildResponsiveOctagonFrame(width, height)
+    : buildPanelPolygon(width, height)
   const { destinationsPanel, destinations } = t
   const fullPanelTitle = `${destinationsPanel.titleLine1} ${destinationsPanel.titleLine2}`
 
@@ -107,7 +137,7 @@ export function DestinationsPanel({
       aria-label={destinationsPanel.ariaLabel}
       data-hud="destinations"
     >
-      {/* Marco HUD poligonal exacto mediante SVG */}
+      {/* Marco HUD poligonal en escritorio -> marco octogonal idéntico a RedSphereWidget en responsive */}
       <svg
         className={styles.frameSvg}
         width={width}
@@ -119,21 +149,42 @@ export function DestinationsPanel({
         <path d={panelPath} className={styles.panelFill} />
         <path d={panelPath} className={styles.panelBorder} />
 
-        {/* Acentos metálicos en esquinas del marco */}
-        <line
-          x1={Math.round(Math.min(46, Math.max(24, height * 0.23)))}
-          y1={1}
-          x2={Math.round(Math.min(46, Math.max(24, height * 0.23))) + 38}
-          y2={1}
-          className={styles.cornerHighlight}
-        />
-        <line
-          x1={Math.round(width * 0.24)}
-          y1={height - 1}
-          x2={Math.round(width * 0.62)}
-          y2={height - 1}
-          className={styles.bottomAccent}
-        />
+        {/* Acentos metálicos en bordes superior e inferior */}
+        {isResponsive ? (
+          <>
+            <line
+              x1={Math.round(width * 0.54)}
+              y1={1}
+              x2={Math.round(width * 0.86)}
+              y2={1}
+              className={styles.cornerHighlight}
+            />
+            <line
+              x1={Math.round(width * 0.14)}
+              y1={height - 1}
+              x2={Math.round(width * 0.44)}
+              y2={height - 1}
+              className={styles.bottomAccent}
+            />
+          </>
+        ) : (
+          <>
+            <line
+              x1={Math.round(Math.min(46, Math.max(24, height * 0.23)))}
+              y1={1}
+              x2={Math.round(Math.min(46, Math.max(24, height * 0.23))) + 38}
+              y2={1}
+              className={styles.cornerHighlight}
+            />
+            <line
+              x1={Math.round(width * 0.24)}
+              y1={height - 1}
+              x2={Math.round(width * 0.62)}
+              y2={height - 1}
+              className={styles.bottomAccent}
+            />
+          </>
+        )}
       </svg>
 
       <div className={styles.inner}>
