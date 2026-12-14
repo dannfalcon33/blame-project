@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { BlameEmblem } from '../BlameEmblem'
-import { HERO_CONTENT } from '../../data/heroData'
+import { useLanguage } from '../../i18n'
 import styles from './Header.module.css'
 
 const LAT_AXES = ['N', 'S'] as const
@@ -20,6 +20,7 @@ function generateSyntheticCoords(): string {
 }
 
 export function Header() {
+  const { t } = useLanguage()
   const coordsRef = useRef<HTMLSpanElement | null>(null)
 
   // Actualización directa por ref (0 re-renders de React en todo el Header)
@@ -76,8 +77,8 @@ export function Header() {
         <div className={styles.brandMetaWrap} data-hud="header-item">
           <span className={styles.divider} aria-hidden="true" />
           <div className={styles.brandMeta}>
-            <span className={styles.brandTitle}>{HERO_CONTENT.brand.title}</span>
-            <span className={styles.brandSubtitle}>{HERO_CONTENT.brand.subtitle}</span>
+            <span className={styles.brandTitle}>{t.header.brandTitle}</span>
+            <span className={styles.brandSubtitle}>{t.header.brandSubtitle}</span>
           </div>
         </div>
       </div>
@@ -105,7 +106,7 @@ export function Header() {
         </div>
 
         <div className={styles.telemetryText} data-hud="header-item">
-          <span className={styles.telemetryLabel}>{HERO_CONTENT.telemetry.label}</span>
+          <span className={styles.telemetryLabel}>{t.header.telemetryLabel}</span>
           <span ref={coordsRef} className={styles.telemetryCoords} aria-live="off">
             {INITIAL_SYNTHETIC_COORDS}
           </span>

@@ -1,5 +1,5 @@
 import { HudButton } from '../HudButton'
-import { HERO_CONTENT } from '../../data/heroData'
+import { useLanguage } from '../../i18n'
 import styles from './HeroCore.module.css'
 
 export interface HeroCoreProps {
@@ -35,7 +35,8 @@ function renderAlphabetChars(text: string, lineKey: string) {
 }
 
 export function HeroCore({ onEnterSphere, onWatchTrailer }: HeroCoreProps) {
-  const { hero } = HERO_CONTENT
+  const { t } = useLanguage()
+  const { hero } = t
   const fullHeadline = `${hero.headlineTop} ${hero.headlineMid} ${hero.headlineAccent}`
 
   return (

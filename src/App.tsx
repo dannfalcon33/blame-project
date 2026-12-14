@@ -13,7 +13,7 @@ import { LoreScene } from './scenes/LoreScene'
 import { AboutScene } from './scenes/AboutScene'
 import { createTvTuneTimeline } from './animations/hudChoreography'
 import { SCENE_WEBM_SLOTS, type SceneId } from './data/mediaSlots'
-import type { LanguageCode } from './data/heroData'
+import { useLanguage } from './i18n'
 import styles from './App.module.css'
 
 gsap.registerPlugin(useGSAP)
@@ -25,7 +25,7 @@ export function App() {
   const [activeScene, setActiveScene] = useState<SceneId>('explore')
   const [mountedScene, setMountedScene] = useState<SceneId>('explore')
   const [exitTargetScene, setExitTargetScene] = useState<SceneId | null>(null)
-  const [language, setLanguage] = useState<LanguageCode>('EN')
+  const { language, setLanguage } = useLanguage()
 
   const [isVideoReady, setIsVideoReady] = useState(
     () => !SCENE_WEBM_SLOTS.explore.enabled,

@@ -8,6 +8,7 @@ import {
   createTypewriterTimeline,
 } from '../../animations/hudChoreography'
 import { getLoreHeaderVisual, type LoreCardItem } from '../../data/loreData'
+import { useLanguage } from '../../i18n'
 import styles from './LoreModal.module.css'
 
 gsap.registerPlugin(useGSAP)
@@ -83,6 +84,7 @@ function renderBiometricPlaceholder(characterId: string) {
  * - `02 // THE LEVEL CITY` y `03 // SILICON LIFE`: encabezado visual + 3 columnas de texto.
  */
 export function LoreModal({ item, onClose }: LoreModalProps) {
+  const { t } = useLanguage()
   const overlayRef = useRef<HTMLDivElement | null>(null)
   const dialogRef = useRef<HTMLDivElement | null>(null)
   const isClosingRef = useRef(false)
@@ -468,15 +470,15 @@ export function LoreModal({ item, onClose }: LoreModalProps) {
 
                       <dl className={styles.charSpecs}>
                         <div className={styles.specRow}>
-                          <dt>EQUIPMENT</dt>
+                          <dt>{t.lore.specLabels.equipment}</dt>
                           <dd>{char.weaponOrSkill}</dd>
                         </div>
                         <div className={styles.specRow}>
-                          <dt>AFFILIATION</dt>
+                          <dt>{t.lore.specLabels.affiliation}</dt>
                           <dd>{char.affiliation}</dd>
                         </div>
                         <div className={styles.specRow}>
-                          <dt>STATUS</dt>
+                          <dt>{t.lore.specLabels.status}</dt>
                           <dd className={styles.specStatus}>{char.status}</dd>
                         </div>
                       </dl>
@@ -534,7 +536,7 @@ export function LoreModal({ item, onClose }: LoreModalProps) {
           {/* Pie con botón para cerrar */}
           <div className={styles.footer} data-lmodal="close-wrap">
             <HudButton
-              label="CLOSE ARCHIVE"
+              label={t.lore.closeLabel}
               icon="reticle"
               onClick={handleAnimatedClose}
             />

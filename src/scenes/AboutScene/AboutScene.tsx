@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { useGSAP } from '@gsap/react'
 import { HudButton } from '../../components/HudButton'
@@ -10,7 +10,8 @@ import {
   createTvTuneTimeline,
   createTypewriterTimeline,
 } from '../../animations/hudChoreography'
-import { ABOUT_CARDS, ABOUT_CONTENT, type AboutCardItem } from '../../data/aboutData'
+import type { AboutCardItem } from '../../data/aboutData'
+import { useLanguage } from '../../i18n'
 import styles from './AboutScene.module.css'
 
 gsap.registerPlugin(useGSAP)
@@ -60,9 +61,22 @@ export function AboutScene({
   isExiting,
   onBackToLore,
 }: AboutSceneProps) {
+  const { language, t } = useLanguage()
+  const about = t.about
   const sceneRef = useRef<HTMLElement | null>(null)
-  const [selectedAbout, setSelectedAbout] = useState<AboutCardItem | null>(null)
-  const fullHeadline = `${ABOUT_CONTENT.headlineTop} ${ABOUT_CONTENT.headlineAccent}`
+  const aboutRef = useRef(about)
+  const revealedLangRef = useRef<string | null>(null)
+  const entranceTlRef = useRef<gsap.core.Timeline | null>(null)
+  const [selectedAboutId, setSelectedAboutId] = useState<AboutCardItem['id'] | null>(null)
+  const fullHeadline = `${about.headlineTop} ${about.headlineAccent}`
+
+  useEffect(() => {
+    aboutRef.current = about
+  }, [about])
+
+  const selectedAbout = selectedAboutId
+    ? (about.cards.find((card) => card.id === selectedAboutId) ?? null)
+    : null
 
   // 1. Estado oculto inicial
   useGSAP(
@@ -101,6 +115,9 @@ export function AboutScene({
       const ctaItemEl = root.querySelector<HTMLElement>('[data-about="cta-item"]')
       const cardSlots = gsap.utils.toArray<HTMLElement>('[data-about="card-slot"]', root)
 
+      const currentAbout = aboutRef.current
+      revealedLangRef.current = language
+
       const prefersReducedMotion = window.matchMedia(
         '(prefers-reduced-motion: reduce)',
       ).matches
@@ -111,7 +128,7 @@ export function AboutScene({
           const live = cell.querySelector<HTMLElement>('[data-about="h1-char-live"]')
           if (live) live.textContent = target
         })
-        if (pTextEl) pTextEl.textContent = ABOUT_CONTENT.description
+        if (pTextEl) pTextEl.textContent = currentAbout.description
         gsap.set(
           [
             '[data-about="h2"]',
@@ -127,6 +144,7 @@ export function AboutScene({
       }
 
       const tl = gsap.timeline()
+      entranceTlRef.current = tl
 
       // A. Bloque izquierdo completo
       if (h2El) {
@@ -151,7 +169,7 @@ export function AboutScene({
 
       if (pTextEl) {
         tl.add(
-          createTypewriterTimeline(pTextEl, ABOUT_CONTENT.description, {
+          createTypewriterTimeline(pTextEl, currentAbout.description, {
             duration: 2.0,
             caretEl: pCaretEl,
           }),
@@ -203,6 +221,48 @@ export function AboutScene({
     { scope: sceneRef, dependencies: [isRevealed] },
   )
 
+  // 2B. Sincronización en vivo al cambiar idioma desde el Footer
+  useEffect(() => {
+    const root = sceneRef.current
+    if (!root) return
+
+    if (!isRevealed) {
+      gsap.set('[data-about="h1-char-live"]', { opacity: 0 })
+      return
+    }
+
+    if (revealedLangRef.current === null || revealedLangRef.current === language) return
+    revealedLangRef.current = language
+
+    entranceTlRef.current?.kill()
+    entranceTlRef.current = null
+
+    const h1Cells = gsap.utils.toArray<HTMLElement>('[data-about="h1-char"]', root)
+    h1Cells.forEach((cell) => {
+      const target = cell.dataset.targetChar ?? ''
+      const live = cell.querySelector<HTMLElement>('[data-about="h1-char-live"]')
+      if (live) {
+        live.textContent = target
+        gsap.set(live, { opacity: 1 })
+      }
+    })
+
+    const pTextEl = root.querySelector<HTMLElement>('[data-about="p-text"]')
+    if (pTextEl) pTextEl.textContent = about.description
+
+    gsap.set('[data-about="p-caret"]', { opacity: 0 })
+    gsap.set(
+      [
+        '[data-about="h2"]',
+        '[data-about="badge"]',
+        '[data-about="meta-strip"]',
+        '[data-about="cta-item"]',
+        '[data-about="card-slot"]',
+      ],
+      { autoAlpha: 1, x: 0, y: 0, clearProps: 'filter' },
+    )
+  }, [language, isRevealed, about])
+
   // 3. Coreografía de salida al cambiar de sección
   useGSAP(
     () => {
@@ -241,7 +301,7 @@ export function AboutScene({
     <section
       ref={sceneRef}
       className={styles.scene}
-      aria-label="Sector 04 — About"
+      aria-label={about.ariaLabel}
       data-scene="about"
       data-scene-revealed={isRevealed ? 'true' : 'false'}
       data-scene-exiting={isExiting ? 'true' : 'false'}
@@ -250,37 +310,37 @@ export function AboutScene({
       <div className={styles.leftCol}>
         <div className={styles.copyBlock} data-about="copy-block">
           <h2 className={styles.eyebrow} data-about="h2">
-            <span className={styles.eyebrowRed}>{ABOUT_CONTENT.eyebrowPrefix}</span>{' '}
-            <span className={styles.eyebrowText}>{ABOUT_CONTENT.eyebrowLabel}</span>
+            <span className={styles.eyebrowRed}>{about.eyebrowPrefix}</span>{' '}
+            <span className={styles.eyebrowText}>{about.eyebrowLabel}</span>
           </h2>
 
           <h1 className={styles.headline} aria-label={fullHeadline}>
             <span className={styles.headlineLine}>
-              {renderAlphabetChars(ABOUT_CONTENT.headlineTop, 'ab1')}
+              {renderAlphabetChars(about.headlineTop, 'ab1')}
             </span>
             <span className={styles.headlineAccent}>
-              {renderAlphabetChars(ABOUT_CONTENT.headlineAccent, 'ab2')}
+              {renderAlphabetChars(about.headlineAccent, 'ab2')}
             </span>
           </h1>
 
           <div className={styles.archiveBadge} data-about="badge">
-            {ABOUT_CONTENT.archiveBadge}
+            {about.archiveBadge}
           </div>
 
           <div className={styles.descriptionWrap}>
             <p className={styles.descriptionGhost} aria-hidden="true">
-              {ABOUT_CONTENT.description}
+              {about.description}
             </p>
-            <p className={styles.descriptionLive} aria-label={ABOUT_CONTENT.description}>
+            <p className={styles.descriptionLive} aria-label={about.description}>
               <span data-about="p-text" />
               <span className={styles.caret} data-about="p-caret" aria-hidden="true" />
             </p>
           </div>
 
           <div className={styles.metaStrip} data-about="meta-strip">
-            <p className={styles.disclaimer}>{ABOUT_CONTENT.disclaimer}</p>
+            <p className={styles.disclaimer}>{about.disclaimer}</p>
             <div className={styles.chipsRow}>
-              {ABOUT_CONTENT.timelineChips.map((chip) => (
+              {about.timelineChips.map((chip) => (
                 <span key={chip} className={styles.chip}>
                   {chip}
                 </span>
@@ -293,7 +353,7 @@ export function AboutScene({
         <div className={styles.ctaGroup} data-about="cta-group">
           <div className={styles.ctaItem} data-about="cta-item">
             <HudButton
-              label={ABOUT_CONTENT.ctaLabel}
+              label={about.ctaLabel}
               icon="reticle"
               showArrow
               onClick={onBackToLore}
@@ -303,17 +363,17 @@ export function AboutScene({
       </div>
 
       {/* Columna derecha: 3 tarjetas apiladas entrando una por una de derecha a izquierda */}
-      <div className={styles.cardsColumn} aria-label="About Archive Modules">
-        {ABOUT_CARDS.map((card) => (
+      <div className={styles.cardsColumn} aria-label={about.modulesAria}>
+        {about.cards.map((card) => (
           <div key={card.id} className={styles.cardSlot} data-about="card-slot">
-            <AboutCard item={card} onClick={(clicked) => setSelectedAbout(clicked)} />
+            <AboutCard item={card} onClick={(clicked) => setSelectedAboutId(clicked.id)} />
           </div>
         ))}
       </div>
 
       <AboutModal
         item={isExiting ? null : selectedAbout}
-        onClose={() => setSelectedAbout(null)}
+        onClose={() => setSelectedAboutId(null)}
       />
     </section>
   )

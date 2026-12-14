@@ -8,6 +8,7 @@ import {
   createTypewriterTimeline,
 } from '../../animations/hudChoreography'
 import type { AboutCardItem } from '../../data/aboutData'
+import { useLanguage } from '../../i18n'
 import styles from './AboutModal.module.css'
 
 gsap.registerPlugin(useGSAP)
@@ -60,6 +61,7 @@ function buildModalChamferPath(
  * - `03 // WHERE TO READ THE MANGA`: guía de 3 columnas para leer y comprar BLAME! legalmente.
  */
 export function AboutModal({ item, onClose }: AboutModalProps) {
+  const { t } = useLanguage()
   const overlayRef = useRef<HTMLDivElement | null>(null)
   const dialogRef = useRef<HTMLDivElement | null>(null)
   const isClosingRef = useRef(false)
@@ -447,7 +449,7 @@ export function AboutModal({ item, onClose }: AboutModalProps) {
                     <div className={styles.scanlines} aria-hidden="true" />
                     <div className={styles.photoVignette} aria-hidden="true" />
                     <span className={styles.photoTag}>
-                      CREATOR // {item.artistProfile.nativeName}
+                      {t.about.creatorTagPrefix} // {item.artistProfile.nativeName}
                     </span>
                   </div>
 
@@ -491,7 +493,9 @@ export function AboutModal({ item, onClose }: AboutModalProps) {
                   </div>
 
                   <div className={styles.notableWorksBlock} data-amodal="artist-works">
-                    <span className={styles.notableLabel}>// KEY BIBLIOGRAPHY</span>
+                    <span className={styles.notableLabel}>
+                      {t.about.keyBibliographyLabel}
+                    </span>
                     <div className={styles.worksChipRow}>
                       {item.artistProfile.notableWorks.map((work) => (
                         <span key={work} className={styles.workChip}>
@@ -586,7 +590,7 @@ export function AboutModal({ item, onClose }: AboutModalProps) {
           {/* Pie con botón para cerrar */}
           <div className={styles.footer} data-amodal="close-wrap">
             <HudButton
-              label="CLOSE ARCHIVE"
+              label={t.about.closeLabel}
               icon="reticle"
               onClick={handleAnimatedClose}
             />

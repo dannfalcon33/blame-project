@@ -4,6 +4,7 @@ import gsap from 'gsap'
 import { useGSAP } from '@gsap/react'
 import { HudButton } from '../HudButton'
 import { createTvTuneTimeline } from '../../animations/hudChoreography'
+import { useLanguage } from '../../i18n'
 import styles from './TrailerModal.module.css'
 
 gsap.registerPlugin(useGSAP)
@@ -61,6 +62,7 @@ export function TrailerModal({
   youtubeVideoId,
   onClose,
 }: TrailerModalProps) {
+  const { t } = useLanguage()
   const overlayRef = useRef<HTMLDivElement | null>(null)
   const dialogRef = useRef<HTMLDivElement | null>(null)
   const isClosingRef = useRef(false)
@@ -335,10 +337,10 @@ export function TrailerModal({
           <div className={styles.header} data-trailer="header">
             <div className={styles.headerLeft}>
               <span className={styles.liveDot} aria-hidden="true" />
-              <span className={styles.eyebrow}>// ARCHIVE TRANSMISSION — TRAILER FEED</span>
+              <span className={styles.eyebrow}>{t.trailerModal.eyebrow}</span>
             </div>
             <h1 id="trailer-modal-title" className={styles.title}>
-              RED SPHERE // TRAILER
+              {t.trailerModal.title}
             </h1>
           </div>
 
@@ -358,17 +360,15 @@ export function TrailerModal({
               <div id="youtube-trailer-player" className={styles.playerMount} />
             ) : (
               <div className={styles.standbySlot} aria-live="polite">
-                <span className={styles.standbySignal}>NO SIGNAL // STREAM STANDBY</span>
-                <span className={styles.standbySub}>
-                  YOUTUBE API FEED SLOT INITIALIZED
-                </span>
+                <span className={styles.standbySignal}>{t.trailerModal.standbySignal}</span>
+                <span className={styles.standbySub}>{t.trailerModal.standbySub}</span>
               </div>
             )}
           </div>
 
           <div className={styles.footer} data-trailer="close-wrap">
             <HudButton
-              label="CLOSE TRAILER"
+              label={t.trailerModal.closeLabel}
               icon="reticle"
               onClick={handleAnimatedClose}
             />

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { HERO_CONTENT } from '../../data/heroData'
+import { useLanguage } from '../../i18n'
 import type { RedSphereController } from '../../three/createRedSphereScene'
 import styles from './RedSphereWidget.module.css'
 
@@ -28,6 +28,7 @@ function buildWidgetFrame(w: number, h: number): string {
 }
 
 export function RedSphereWidget({ animateIdle = true }: RedSphereWidgetProps) {
+  const { t } = useLanguage()
   const widgetRef = useRef<HTMLElement | null>(null)
   const canvasWrapRef = useRef<HTMLDivElement | null>(null)
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
@@ -89,13 +90,13 @@ export function RedSphereWidget({ animateIdle = true }: RedSphereWidgetProps) {
 
   const { width, height } = size
   const framePath = buildWidgetFrame(width, height)
-  const { sphereStatus } = HERO_CONTENT
+  const { sphereStatus } = t
 
   return (
     <aside
       ref={widgetRef}
       className={styles.widget}
-      aria-label="Red Sphere 3D Network Map and Status"
+      aria-label={sphereStatus.ariaLabel}
       data-hud="sphere-widget"
     >
       {/* Marco exterior HUD achaflanado */}

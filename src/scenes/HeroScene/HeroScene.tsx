@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { useGSAP } from '@gsap/react'
 import { HeroCore } from '../../components/HeroCore'
@@ -13,8 +13,8 @@ import {
   createTvTuneTimeline,
   createTypewriterTimeline,
 } from '../../animations/hudChoreography'
-import { DESTINATION_ITEMS, HERO_CONTENT, type DestinationItem } from '../../data/heroData'
 import type { SceneId } from '../../data/mediaSlots'
+import { useLanguage } from '../../i18n'
 import styles from './HeroScene.module.css'
 
 gsap.registerPlugin(useGSAP)
@@ -41,15 +41,26 @@ export function HeroScene({
   onNavigateScene,
   onSequenceComplete,
 }: HeroSceneProps) {
+  const { language, t } = useLanguage()
   const sceneRef = useRef<HTMLDivElement | null>(null)
   const onCompleteRef = useRef(onSequenceComplete)
-  const [selectedDestination, setSelectedDestination] = useState<DestinationItem | null>(null)
+  const tRef = useRef(t)
+  const revealedLangRef = useRef<string | null>(null)
+  const entranceTlRef = useRef<gsap.core.Timeline | null>(null)
+  const [selectedDestinationId, setSelectedDestinationId] = useState<string | null>(null)
   const [isMapOpen, setIsMapOpen] = useState(false)
   const [isTrailerOpen, setIsTrailerOpen] = useState(false)
 
+  useEffect(() => {
+    tRef.current = t
+  }, [t])
+
+  const selectedDestination = selectedDestinationId
+    ? (t.destinations.items.find((item) => item.id === selectedDestinationId) ?? null)
+    : null
+
   const handleOpenDestination = (destinationId: string) => {
-    const found = DESTINATION_ITEMS.find((item) => item.id === destinationId) ?? null
-    setSelectedDestination(found)
+    setSelectedDestinationId(destinationId)
   }
 
   useGSAP(() => {
@@ -148,6 +159,9 @@ export function HeroScene({
       const sphereStateText = root.querySelector<HTMLElement>('[data-hud="sphere-state-text"]')
       const sphereStateCaret = root.querySelector<HTMLElement>('[data-hud="sphere-state-caret"]')
 
+      const currentT = tRef.current
+      revealedLangRef.current = language
+
       const prefersReducedMotion = window.matchMedia(
         '(prefers-reduced-motion: reduce)',
       ).matches
@@ -160,11 +174,11 @@ export function HeroScene({
             cell.querySelector<HTMLElement>('[data-hud="dest-char-live"]')
           if (live) live.textContent = target
         })
-        if (heroPText) heroPText.textContent = HERO_CONTENT.hero.description
-        if (destPText) destPText.textContent = HERO_CONTENT.destinationsPanel.description
-        if (sphereTitleText) sphereTitleText.textContent = HERO_CONTENT.sphereStatus.title
-        if (sphereSubText) sphereSubText.textContent = HERO_CONTENT.sphereStatus.subtitle
-        if (sphereStateText) sphereStateText.textContent = HERO_CONTENT.sphereStatus.state
+        if (heroPText) heroPText.textContent = currentT.hero.description
+        if (destPText) destPText.textContent = currentT.destinationsPanel.description
+        if (sphereTitleText) sphereTitleText.textContent = currentT.sphereStatus.title
+        if (sphereSubText) sphereSubText.textContent = currentT.sphereStatus.subtitle
+        if (sphereStateText) sphereStateText.textContent = currentT.sphereStatus.state
 
         gsap.set(
           [
@@ -189,6 +203,7 @@ export function HeroScene({
           onCompleteRef.current?.()
         },
       })
+      entranceTlRef.current = masterTl
 
       if (h2El) {
         masterTl.add(createLostSignalFlickerTimeline(h2El), 0)
@@ -205,7 +220,7 @@ export function HeroScene({
 
       if (heroPText) {
         masterTl.add(
-          createTypewriterTimeline(heroPText, HERO_CONTENT.hero.description, {
+          createTypewriterTimeline(heroPText, currentT.hero.description, {
             duration: 1.7,
             caretEl: heroPCaret,
           }),
@@ -261,7 +276,7 @@ export function HeroScene({
 
       if (destPText) {
         masterTl.add(
-          createTypewriterTimeline(destPText, HERO_CONTENT.destinationsPanel.description, {
+          createTypewriterTimeline(destPText, currentT.destinationsPanel.description, {
             duration: 1.05,
             caretEl: destPCaret,
           }),
@@ -296,7 +311,7 @@ export function HeroScene({
 
       if (sphereTitleText) {
         masterTl.add(
-          createTypewriterTimeline(sphereTitleText, HERO_CONTENT.sphereStatus.title, {
+          createTypewriterTimeline(sphereTitleText, currentT.sphereStatus.title, {
             duration: 0.34,
             caretEl: sphereTitleCaret,
           }),
@@ -305,7 +320,7 @@ export function HeroScene({
       }
       if (sphereSubText) {
         masterTl.add(
-          createTypewriterTimeline(sphereSubText, HERO_CONTENT.sphereStatus.subtitle, {
+          createTypewriterTimeline(sphereSubText, currentT.sphereStatus.subtitle, {
             duration: 0.24,
             caretEl: sphereSubCaret,
           }),
@@ -314,7 +329,7 @@ export function HeroScene({
       }
       if (sphereStateText) {
         masterTl.add(
-          createTypewriterTimeline(sphereStateText, HERO_CONTENT.sphereStatus.state, {
+          createTypewriterTimeline(sphereStateText, currentT.sphereStatus.state, {
             duration: 0.26,
             caretEl: sphereStateCaret,
           }),
@@ -324,6 +339,71 @@ export function HeroScene({
     },
     { scope: sceneRef, dependencies: [isRevealed] },
   )
+
+  // 2B. Sincronización en vivo al cambiar idioma desde el Footer (sin reiniciar toda la intro)
+  useEffect(() => {
+    const root = sceneRef.current
+    if (!root) return
+
+    if (!isRevealed) {
+      gsap.set(['[data-hud="h1-char-live"]', '[data-hud="dest-char-live"]'], { opacity: 0 })
+      return
+    }
+
+    if (revealedLangRef.current === null || revealedLangRef.current === language) return
+    revealedLangRef.current = language
+
+    entranceTlRef.current?.kill()
+    entranceTlRef.current = null
+    onCompleteRef.current?.()
+
+    const h1Cells = gsap.utils.toArray<HTMLElement>('[data-hud="h1-char"]', root)
+    const destTitleCells = gsap.utils.toArray<HTMLElement>('[data-hud="dest-char"]', root)
+    ;[...h1Cells, ...destTitleCells].forEach((cell) => {
+      const target = cell.dataset.targetChar ?? ''
+      const live =
+        cell.querySelector<HTMLElement>('[data-hud="h1-char-live"]') ??
+        cell.querySelector<HTMLElement>('[data-hud="dest-char-live"]')
+      if (live) {
+        live.textContent = target
+        gsap.set(live, { opacity: 1 })
+      }
+    })
+
+    const syncText = (selector: string, text: string) => {
+      const el = root.querySelector<HTMLElement>(selector)
+      if (el) el.textContent = text
+    }
+
+    syncText('[data-hud="hero-p-text"]', t.hero.description)
+    syncText('[data-hud="dest-p-text"]', t.destinationsPanel.description)
+    syncText('[data-hud="sphere-title-text"]', t.sphereStatus.title)
+    syncText('[data-hud="sphere-sub-text"]', t.sphereStatus.subtitle)
+    syncText('[data-hud="sphere-state-text"]', t.sphereStatus.state)
+
+    gsap.set(
+      [
+        '[data-hud="hero-p-caret"]',
+        '[data-hud="dest-p-caret"]',
+        '[data-hud="sphere-title-caret"]',
+        '[data-hud="sphere-sub-caret"]',
+        '[data-hud="sphere-state-caret"]',
+      ],
+      { opacity: 0 },
+    )
+    gsap.set(
+      [
+        '[data-hud="hero-h2"]',
+        '[data-hud="cta-item"]',
+        '[data-hud="destinations"]',
+        '[data-hud="dest-eyebrow"]',
+        '[data-hud="dest-view-link"]',
+        '[data-hud="destination-card"]',
+        '[data-hud="sphere-widget"]',
+      ],
+      { autoAlpha: 1, x: 0, y: 0, clipPath: 'none', clearProps: 'filter' },
+    )
+  }, [language, isRevealed, t])
 
   // 3. Salida del Hero (t = 1.5s de hero-background-end.webm):
   //    Red Sphere Status se recoge hacia la derecha; los demás elementos hacia la izquierda.
@@ -385,7 +465,7 @@ export function HeroScene({
 
       <DestinationModal
         destination={isExiting ? null : selectedDestination}
-        onClose={() => setSelectedDestination(null)}
+        onClose={() => setSelectedDestinationId(null)}
       />
 
       <RedSphereMapModal

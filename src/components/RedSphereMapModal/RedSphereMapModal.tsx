@@ -4,6 +4,7 @@ import gsap from 'gsap'
 import { useGSAP } from '@gsap/react'
 import { HudButton } from '../HudButton'
 import { createTvTuneTimeline } from '../../animations/hudChoreography'
+import { useLanguage } from '../../i18n'
 import type {
   ProjectedMapNode,
   RedSphereMapController,
@@ -62,6 +63,7 @@ function buildModalChamferPath(
  * - Botón inferior derecho gris -> hover rojo para cerrar.
  */
 export function RedSphereMapModal({ isOpen, onClose }: RedSphereMapModalProps) {
+  const { t } = useLanguage()
   const overlayRef = useRef<HTMLDivElement | null>(null)
   const dialogRef = useRef<HTMLDivElement | null>(null)
   const viewportRef = useRef<HTMLDivElement | null>(null)
@@ -328,7 +330,7 @@ export function RedSphereMapModal({ isOpen, onClose }: RedSphereMapModalProps) {
       className={styles.overlay}
       role="dialog"
       aria-modal="true"
-      aria-label="Red Sphere 3D Tactical Radar Map"
+      aria-label={t.mapModal.ariaLabel}
       onClick={(e) => {
         if (e.target === overlayRef.current) {
           handleAnimatedClose()
@@ -385,25 +387,32 @@ export function RedSphereMapModal({ isOpen, onClose }: RedSphereMapModalProps) {
 
             {/* Etiquetas tácticas proyectadas sobre las 5 ubicaciones 3D */}
             <div className={styles.markersLayer} aria-hidden="false">
-              {projectedNodes.map((node) => (
-                <div
-                  key={node.id}
-                  className={`${styles.marker} ${node.isCore ? styles.markerCore : ''}`}
-                  style={{
-                    left: `${node.xPct}%`,
-                    top: `${node.yPct}%`,
-                  }}
-                >
-                  <span className={styles.markerLead} aria-hidden="true" />
-                  <div className={styles.markerTag}>
-                    <span className={styles.markerIndex}>{node.index}</span>
-                    <div className={styles.markerText}>
-                      <span className={styles.markerLabel}>{node.label}</span>
-                      <span className={styles.markerSector}>{node.sector}</span>
+              {projectedNodes.map((node) => {
+                const translated = t.mapModal.nodes[node.id]
+                return (
+                  <div
+                    key={node.id}
+                    className={`${styles.marker} ${node.isCore ? styles.markerCore : ''}`}
+                    style={{
+                      left: `${node.xPct}%`,
+                      top: `${node.yPct}%`,
+                    }}
+                  >
+                    <span className={styles.markerLead} aria-hidden="true" />
+                    <div className={styles.markerTag}>
+                      <span className={styles.markerIndex}>{node.index}</span>
+                      <div className={styles.markerText}>
+                        <span className={styles.markerLabel}>
+                          {translated?.label ?? node.label}
+                        </span>
+                        <span className={styles.markerSector}>
+                          {translated?.sector ?? node.sector}
+                        </span>
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                )
+              })}
             </div>
           </div>
 
@@ -411,23 +420,21 @@ export function RedSphereMapModal({ isOpen, onClose }: RedSphereMapModalProps) {
           <div className={styles.hudHeader} data-map="hud-header">
             <div className={styles.hudEyebrowRow}>
               <span className={styles.liveDot} aria-hidden="true" />
-              <span className={styles.hudEyebrow}>
-                // RED SPHERE TACTICAL RADAR — ROUTE 01 → 05
-              </span>
+              <span className={styles.hudEyebrow}>{t.mapModal.eyebrow}</span>
             </div>
-            <h1 className={styles.hudTitle}>SECTOR NAVIGATION MAP</h1>
+            <h1 className={styles.hudTitle}>{t.mapModal.title}</h1>
           </div>
 
           {/* Leyenda discreta inferior izquierda */}
           <div className={styles.routeLegend} aria-hidden="true">
             <span className={styles.legendLine} />
-            <span>ACTIVE TRAVERSAL PATH // LOCKED RADAR PROJECTION</span>
+            <span>{t.mapModal.legend}</span>
           </div>
 
           {/* Botón cerrar en la esquina inferior derecha (gris -> hover rojo) */}
           <div className={styles.closeCorner} data-map="close-wrap">
             <HudButton
-              label="CLOSE MAP"
+              label={t.mapModal.closeLabel}
               icon="reticle"
               onClick={handleAnimatedClose}
             />

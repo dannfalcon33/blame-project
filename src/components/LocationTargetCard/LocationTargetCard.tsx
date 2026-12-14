@@ -1,11 +1,12 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { useGSAP } from '@gsap/react'
 import {
   createTvTuneTimeline,
   createTypewriterTimeline,
 } from '../../animations/hudChoreography'
-import { TARGET_SECTORS, type TargetSector } from '../../data/locationsData'
+import type { TargetSector } from '../../data/locationsData'
+import { useLanguage } from '../../i18n'
 import styles from './LocationTargetCard.module.css'
 
 gsap.registerPlugin(useGSAP)
@@ -29,16 +30,19 @@ export interface LocationTargetCardProps {
  */
 export function LocationTargetCard({
   isReady,
-  targets = TARGET_SECTORS,
-  actionLabel = 'DESTINE SELECTED',
+  targets,
+  actionLabel,
   onConfirmTarget,
 }: LocationTargetCardProps) {
+  const { language, t } = useLanguage()
+  const resolvedTargets = targets ?? t.locations.targets
+  const resolvedActionLabel = actionLabel ?? t.locations.destineAction
   const cardRef = useRef<HTMLElement | null>(null)
   const hasInteractedRef = useRef(false)
   const [activeIndex, setActiveIndex] = useState(0)
 
-  const current: TargetSector = targets[activeIndex] ?? targets[0]
-  const totalCount = String(targets.length).padStart(2, '0')
+  const current: TargetSector = resolvedTargets[activeIndex] ?? resolvedTargets[0]
+  const totalCount = String(resolvedTargets.length).padStart(2, '0')
 
   // Al cambiar de objetivo con las flechas (tras la carga inicial):
   // sintonización TV en la imagen + tipeado rápido de los textos nuevos
@@ -111,21 +115,36 @@ export function LocationTargetCard({
     { scope: cardRef, dependencies: [activeIndex] },
   )
 
+  // Sincronización en vivo cuando cambia el idioma mientras la tarjeta ya está activa
+  useEffect(() => {
+    if (!isReady || !cardRef.current) return
+    const root = cardRef.current
+    const previewEl = root.querySelector<HTMLElement>('[data-target="preview-text"]')
+    const sectorEl = root.querySelector<HTMLElement>('[data-target="sector-text"]')
+    const titleEl = root.querySelector<HTMLElement>('[data-target="title-text"]')
+    const coordEl = root.querySelector<HTMLElement>('[data-target="coord-text"]')
+
+    if (previewEl) previewEl.textContent = current.previewCode
+    if (sectorEl) sectorEl.textContent = current.sectorTag
+    if (titleEl) titleEl.textContent = current.title
+    if (coordEl) coordEl.textContent = current.coordinates
+  }, [language, isReady, current.previewCode, current.sectorTag, current.title, current.coordinates])
+
   const handlePrev = () => {
     hasInteractedRef.current = true
-    setActiveIndex((prev) => (prev - 1 + targets.length) % targets.length)
+    setActiveIndex((prev) => (prev - 1 + resolvedTargets.length) % resolvedTargets.length)
   }
 
   const handleNext = () => {
     hasInteractedRef.current = true
-    setActiveIndex((prev) => (prev + 1) % targets.length)
+    setActiveIndex((prev) => (prev + 1) % resolvedTargets.length)
   }
 
   return (
     <aside
       ref={cardRef}
       className={`${styles.card} ${current.isSpecial ? styles.specialMode : ''}`}
-      aria-label="Target Sector Selector"
+      aria-label={t.locations.targetCardAria}
       data-loc="target-card"
       data-active-target-id={current.id}
     >
@@ -221,7 +240,7 @@ export function LocationTargetCard({
             }}
           >
             <span className={styles.btnBracket} aria-hidden="true">[</span>
-            <span className={styles.btnLabel}>{actionLabel}</span>
+            <span className={styles.btnLabel}>{resolvedActionLabel}</span>
             <span className={styles.btnBracket} aria-hidden="true">]</span>
           </button>
 
@@ -230,7 +249,7 @@ export function LocationTargetCard({
             <button
               type="button"
               className={`${styles.hudActionBtn} ${styles.arrowBtn}`}
-              aria-label="Previous target location"
+              aria-label={t.locations.prevAria}
               onClick={handlePrev}
             >
               <svg viewBox="0 0 24 14" fill="none" aria-hidden="true">
@@ -247,7 +266,7 @@ export function LocationTargetCard({
             <button
               type="button"
               className={`${styles.hudActionBtn} ${styles.arrowBtn}`}
-              aria-label="Next target location"
+              aria-label={t.locations.nextAria}
               onClick={handleNext}
             >
               <svg viewBox="0 0 24 14" fill="none" aria-hidden="true">

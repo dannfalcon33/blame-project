@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { useGSAP } from '@gsap/react'
 import { HudButton } from '../../components/HudButton'
@@ -9,7 +9,7 @@ import {
   createTvTuneTimeline,
   createTypewriterTimeline,
 } from '../../animations/hudChoreography'
-import { LOCATIONS_CONTENT, TARGET_SECTORS } from '../../data/locationsData'
+import { useLanguage } from '../../i18n'
 import styles from './LocationsScene.module.css'
 
 gsap.registerPlugin(useGSAP)
@@ -65,9 +65,18 @@ export function LocationsScene({
   onAboutLore,
   onBackToExplore,
 }: LocationsSceneProps) {
+  const { language, t } = useLanguage()
+  const loc = t.locations
   const sceneRef = useRef<HTMLDivElement | null>(null)
+  const locRef = useRef(loc)
+  const revealedLangRef = useRef<string | null>(null)
+  const entranceTlRef = useRef<gsap.core.Timeline | null>(null)
   const [isCardReady, setIsCardReady] = useState(false)
-  const fullHeadline = `${LOCATIONS_CONTENT.headlineTop} ${LOCATIONS_CONTENT.headlineMid} ${LOCATIONS_CONTENT.headlineAccent}`
+  const fullHeadline = `${loc.headlineTop} ${loc.headlineMid} ${loc.headlineAccent}`
+
+  useEffect(() => {
+    locRef.current = loc
+  }, [loc])
 
   // 1. Estado inicial oculto hasta el segundo 3s del video de entrada
   useGSAP(
@@ -132,7 +141,10 @@ export function LocationsScene({
       const targetCoord = root.querySelector<HTMLElement>('[data-target="coord-text"]')
       const targetControls = root.querySelector<HTMLElement>('[data-target="controls"]')
 
-      const firstTarget = TARGET_SECTORS[0]
+      const currentLoc = locRef.current
+      const firstTarget = currentLoc.targets[0]
+      revealedLangRef.current = language
+
       const prefersReducedMotion = window.matchMedia(
         '(prefers-reduced-motion: reduce)',
       ).matches
@@ -143,7 +155,7 @@ export function LocationsScene({
           const live = cell.querySelector<HTMLElement>('[data-loc="h1-char-live"]')
           if (live) live.textContent = target
         })
-        if (pTextEl) pTextEl.textContent = LOCATIONS_CONTENT.description
+        if (pTextEl) pTextEl.textContent = currentLoc.description
         if (targetPreview) targetPreview.textContent = firstTarget.previewCode
         if (targetSector) targetSector.textContent = firstTarget.sectorTag
         if (targetTitle) targetTitle.textContent = firstTarget.title
@@ -170,6 +182,7 @@ export function LocationsScene({
           setIsCardReady(true)
         },
       })
+      entranceTlRef.current = tl
 
       // --- A. Bloque izquierdo (misma coreografía del Hero) ---
       if (h2El) {
@@ -187,7 +200,7 @@ export function LocationsScene({
 
       if (pTextEl) {
         tl.add(
-          createTypewriterTimeline(pTextEl, LOCATIONS_CONTENT.description, {
+          createTypewriterTimeline(pTextEl, currentLoc.description, {
             duration: 1.6,
             caretEl: pCaretEl,
           }),
@@ -319,6 +332,50 @@ export function LocationsScene({
     { scope: sceneRef, dependencies: [isRevealed] },
   )
 
+  // 2B. Sincronización en vivo al cambiar idioma desde el Footer
+  useEffect(() => {
+    const root = sceneRef.current
+    if (!root) return
+
+    if (!isRevealed) {
+      gsap.set('[data-loc="h1-char-live"]', { opacity: 0 })
+      return
+    }
+
+    if (revealedLangRef.current === null || revealedLangRef.current === language) return
+    revealedLangRef.current = language
+
+    entranceTlRef.current?.kill()
+    entranceTlRef.current = null
+
+    const h1Cells = gsap.utils.toArray<HTMLElement>('[data-loc="h1-char"]', root)
+    h1Cells.forEach((cell) => {
+      const target = cell.dataset.targetChar ?? ''
+      const live = cell.querySelector<HTMLElement>('[data-loc="h1-char-live"]')
+      if (live) {
+        live.textContent = target
+        gsap.set(live, { opacity: 1 })
+      }
+    })
+
+    const pTextEl = root.querySelector<HTMLElement>('[data-loc="p-text"]')
+    if (pTextEl) pTextEl.textContent = loc.description
+
+    gsap.set(['[data-loc="p-caret"]', '[data-target="title-caret"]'], { opacity: 0 })
+    gsap.set(
+      [
+        '[data-loc="h2"]',
+        '[data-loc="cta-item"]',
+        '[data-loc="target-card"]',
+        '[data-target="image-stage"]',
+        '[data-target="counter"]',
+        '[data-target="controls"]',
+      ],
+      { autoAlpha: 1, scaleX: 1, scaleY: 1, x: 0, y: 0, clearProps: 'filter,skewX' },
+    )
+    queueMicrotask(() => setIsCardReady(true))
+  }, [language, isRevealed, loc])
+
   // 3. Coreografía de cierre al segundo 1.5s de background-explore-frame-end.webm:
   //    Tarjeta derecha se recoge a la derecha; bloque izquierdo se recoge a la izquierda.
   useGSAP(
@@ -357,33 +414,33 @@ export function LocationsScene({
     <section
       ref={sceneRef}
       className={styles.scene}
-      aria-label="Sector 02 — Locations"
+      aria-label={loc.ariaLabel}
       data-scene-revealed={isRevealed ? 'true' : 'false'}
       data-scene-exiting={isExiting ? 'true' : 'false'}
     >
       <div className={styles.contentBlock}>
         <div data-loc="copy-block">
           <h2 className={styles.eyebrow} data-loc="h2">
-            {LOCATIONS_CONTENT.eyebrow}
+            {loc.eyebrow}
           </h2>
 
           <h1 className={styles.headline} aria-label={fullHeadline}>
             <span className={styles.headlineLine}>
-              {renderAlphabetChars(LOCATIONS_CONTENT.headlineTop, 'l1')}
+              {renderAlphabetChars(loc.headlineTop, 'l1')}
             </span>
             <span className={styles.headlineLine}>
-              {renderAlphabetChars(LOCATIONS_CONTENT.headlineMid, 'l2')}
+              {renderAlphabetChars(loc.headlineMid, 'l2')}
             </span>
             <span className={styles.headlineAccent}>
-              {renderAlphabetChars(LOCATIONS_CONTENT.headlineAccent, 'l3')}
+              {renderAlphabetChars(loc.headlineAccent, 'l3')}
             </span>
           </h1>
 
           <div className={styles.descriptionWrap}>
             <p className={styles.descriptionGhost} aria-hidden="true">
-              {LOCATIONS_CONTENT.description}
+              {loc.description}
             </p>
-            <p className={styles.descriptionLive} aria-label={LOCATIONS_CONTENT.description}>
+            <p className={styles.descriptionLive} aria-label={loc.description}>
               <span data-loc="p-text" />
               <span className={styles.caret} data-loc="p-caret" aria-hidden="true" />
             </p>
@@ -393,7 +450,7 @@ export function LocationsScene({
         <div className={styles.ctaGroup} data-loc="cta-group">
           <div className={styles.ctaItem} data-loc="cta-item">
             <HudButton
-              label={LOCATIONS_CONTENT.primaryCta}
+              label={loc.primaryCta}
               icon="reticle"
               showArrow
               onClick={onAboutLore}
@@ -401,7 +458,7 @@ export function LocationsScene({
           </div>
           <div className={styles.ctaItem} data-loc="cta-item">
             <HudButton
-              label={LOCATIONS_CONTENT.secondaryCta}
+              label={loc.secondaryCta}
               icon="reticle"
               showArrow
               onClick={onBackToExplore}

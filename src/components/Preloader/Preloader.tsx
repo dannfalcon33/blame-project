@@ -3,6 +3,7 @@ import gsap from 'gsap'
 import { useGSAP } from '@gsap/react'
 import { BlameEmblem } from '../BlameEmblem'
 import { DESTINATION_ITEMS } from '../../data/heroData'
+import { useLanguage } from '../../i18n'
 import styles from './Preloader.module.css'
 
 gsap.registerPlugin(useGSAP)
@@ -15,6 +16,7 @@ export interface PreloaderProps {
 }
 
 export function Preloader({ isVideoReady, onComplete }: PreloaderProps) {
+  const { t } = useLanguage()
   const overlayRef = useRef<HTMLDivElement | null>(null)
   const barFillRef = useRef<HTMLDivElement | null>(null)
   const progressValueRef = useRef(0)
@@ -162,7 +164,7 @@ export function Preloader({ isVideoReady, onComplete }: PreloaderProps) {
       className={styles.overlay}
       role="status"
       aria-live="polite"
-      aria-label="Connecting to the Red Sphere"
+      aria-label={t.preloader.ariaLabel}
     >
       {/* Centro: Emblema auténtico BLAME! + barra de carga roja */}
       <div className={styles.core} data-preloader="core">
@@ -178,7 +180,7 @@ export function Preloader({ isVideoReady, onComplete }: PreloaderProps) {
           </div>
 
           <div className={styles.statusRow}>
-            <span className={styles.statusLabel}>CONNECTING TO THE RED SPHERE</span>
+            <span className={styles.statusLabel}>{t.preloader.connecting}</span>
             <span className={styles.statusPct}>
               {String(displayPercent).padStart(3, '0')}%
             </span>

@@ -28,9 +28,9 @@
     /* =========================================================================
        2. FAMILIAS TIPOGRÁFICAS
        ========================================================================= */
-    --font-display: 'Orbitron', system-ui, sans-serif;
-    --font-ui: 'Chakra Petch', system-ui, sans-serif;
-    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    --font-display: 'Orbitron', 'Yu Gothic UI', 'Meiryo', 'Hiragino Kaku Gothic ProN', system-ui, sans-serif;
+    --font-ui: 'Chakra Petch', 'Yu Gothic UI', 'Meiryo', 'Hiragino Kaku Gothic ProN', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', 'Yu Gothic UI', 'Meiryo', ui-monospace, SFMono-Regular, monospace;
 
     /* =========================================================================
        3. ESCALA TIPOGRÁFICA FLUIDA (clamp)

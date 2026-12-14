@@ -1,5 +1,6 @@
 import { BlameEmblem } from '../BlameEmblem'
 import { HERO_CONTENT, type LanguageCode } from '../../data/heroData'
+import { useLanguage } from '../../i18n'
 import styles from './FooterStrip.module.css'
 
 export interface FooterStripProps {
@@ -8,7 +9,8 @@ export interface FooterStripProps {
 }
 
 export function FooterStrip({ language, onSelectLanguage }: FooterStripProps) {
-  const { footer } = HERO_CONTENT
+  const { t } = useLanguage()
+  const { languages } = HERO_CONTENT.footer
 
   return (
     <footer className={styles.footer} data-hud="footer">
@@ -16,16 +18,20 @@ export function FooterStrip({ language, onSelectLanguage }: FooterStripProps) {
         <BlameEmblem size="footer" />
         <span className={styles.divider} aria-hidden="true" />
         <p className={styles.credits}>
-          <span>{footer.portalLabel}</span>
+          <span>{t.footer.portalLabel}</span>
           <span className={styles.slashes} aria-hidden="true">//</span>
-          <span>{footer.credit}</span>
+          <span>{t.footer.credit}</span>
         </p>
       </div>
 
       <div className={styles.right}>
-        <div className={styles.languageGroup} role="group" aria-label="Language selector">
-          <span className={styles.langLabel}>LANGUAGE:</span>
-          {footer.languages.map((lang) => {
+        <div
+          className={styles.languageGroup}
+          role="group"
+          aria-label={t.footer.languageAria}
+        >
+          <span className={styles.langLabel}>{t.footer.languageLabel}</span>
+          {languages.map((lang) => {
             const isActive = lang === language
             return (
               <button
@@ -43,7 +49,7 @@ export function FooterStrip({ language, onSelectLanguage }: FooterStripProps) {
 
         <span className={styles.divider} aria-hidden="true" />
 
-        <div className={styles.socials} aria-label="Redes sociales">
+        <div className={styles.socials} aria-label={t.footer.socialsAria}>
           <a href="#x" className={styles.socialLink} aria-label="X">
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />

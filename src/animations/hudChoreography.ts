@@ -1,6 +1,17 @@
 import gsap from 'gsap'
 
 export const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
+const KATAKANA_REEL =
+  'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン'
+const ACCENT_BASE_MAP: Record<string, string> = {
+  Á: 'A',
+  É: 'E',
+  Í: 'I',
+  Ó: 'O',
+  Ú: 'U',
+  Ü: 'U',
+  Ñ: 'N',
+}
 
 /**
  * Efecto de sintonización de canal de TV reutilizable para bloques HUD,
@@ -111,36 +122,70 @@ export function createAlphabetDecodeTimeline(
   const tl = gsap.timeline()
 
   cells.forEach((cell, index) => {
-    const targetChar = (cell.dataset.targetChar ?? 'A').toUpperCase()
+    const rawTarget = cell.dataset.targetChar ?? 'A'
+    const upperTarget = rawTarget.toUpperCase()
     const liveEl = cell.querySelector<HTMLElement>(liveSelector)
     if (!liveEl) return
 
-    const targetIndex = Math.max(0, ALPHABET.indexOf(targetChar))
+    const baseLatin = ACCENT_BASE_MAP[upperTarget] ?? upperTarget
+    const latinIdx = ALPHABET.indexOf(baseLatin)
+    const isJapanese = /[\u3040-\u30ff\u4e00-\u9faf]/.test(rawTarget)
     const startAt = index * stagger
-    const cycleDuration =
-      baseDuration + (targetIndex / (ALPHABET.length - 1)) * distanceDuration
-    const proxy = { idx: 0 }
 
-    tl.set(liveEl, { opacity: 1, textContent: 'A' }, startAt)
-    tl.to(
-      proxy,
-      {
-        idx: targetIndex,
-        duration: cycleDuration,
-        ease: 'power1.out',
-        onUpdate: () => {
-          const letterIdx = Math.min(
-            ALPHABET.length - 1,
-            Math.max(0, Math.round(proxy.idx)),
-          )
-          liveEl.textContent = ALPHABET[letterIdx]
+    if (latinIdx >= 0) {
+      const cycleDuration =
+        baseDuration + (latinIdx / (ALPHABET.length - 1)) * distanceDuration
+      const proxy = { idx: 0 }
+
+      tl.set(liveEl, { opacity: 1, textContent: 'A' }, startAt)
+      tl.to(
+        proxy,
+        {
+          idx: latinIdx,
+          duration: cycleDuration,
+          ease: 'power1.out',
+          onUpdate: () => {
+            const letterIdx = Math.min(
+              ALPHABET.length - 1,
+              Math.max(0, Math.round(proxy.idx)),
+            )
+            liveEl.textContent = ALPHABET[letterIdx]
+          },
+          onComplete: () => {
+            liveEl.textContent = upperTarget
+          },
         },
-        onComplete: () => {
-          liveEl.textContent = targetChar
+        startAt,
+      )
+      return
+    }
+
+    if (isJapanese) {
+      const steps = 8 + (index % 7)
+      const cycleDuration = baseDuration + 0.22
+      const proxy = { step: 0 }
+
+      tl.set(liveEl, { opacity: 1, textContent: KATAKANA_REEL[index % KATAKANA_REEL.length] }, startAt)
+      tl.to(
+        proxy,
+        {
+          step: steps,
+          duration: cycleDuration,
+          ease: 'power1.out',
+          onUpdate: () => {
+            const glyphIdx = (Math.round(proxy.step) + index * 3) % KATAKANA_REEL.length
+            liveEl.textContent = KATAKANA_REEL[glyphIdx]
+          },
+          onComplete: () => {
+            liveEl.textContent = rawTarget
+          },
         },
-      },
-      startAt,
-    )
+        startAt,
+      )
+      return
+    }
+
+    tl.set(liveEl, { opacity: 1, textContent: rawTarget }, startAt)
   })
 
   return tl

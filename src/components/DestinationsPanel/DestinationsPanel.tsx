@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { DESTINATION_ITEMS, HERO_CONTENT } from '../../data/heroData'
+import { useLanguage } from '../../i18n'
 import styles from './DestinationsPanel.module.css'
 
 export interface DestinationsPanelProps {
@@ -73,6 +73,7 @@ export function DestinationsPanel({
   onSelectDestination,
   onViewMap,
 }: DestinationsPanelProps) {
+  const { t } = useLanguage()
   const panelRef = useRef<HTMLElement | null>(null)
   const [size, setSize] = useState<BoxSize>({ width: 960, height: 210 })
 
@@ -96,14 +97,14 @@ export function DestinationsPanel({
 
   const { width, height } = size
   const panelPath = buildPanelPolygon(width, height)
-  const { destinationsPanel } = HERO_CONTENT
+  const { destinationsPanel, destinations } = t
   const fullPanelTitle = `${destinationsPanel.titleLine1} ${destinationsPanel.titleLine2}`
 
   return (
     <section
       ref={panelRef}
       className={styles.panel}
-      aria-label="Destinations — Explore the Red Sphere"
+      aria-label={destinationsPanel.ariaLabel}
       data-hud="destinations"
     >
       {/* Marco HUD poligonal exacto mediante SVG */}
@@ -177,9 +178,9 @@ export function DestinationsPanel({
 
         {/* 4 Tarjetas paralelogramo inclinadas con curvaturas reales */}
         <div className={styles.cardsTrack}>
-          {DESTINATION_ITEMS.map((item, idx) => {
+          {destinations.items.map((item, idx) => {
             const isFirst = idx === 0
-            const isLast = idx === DESTINATION_ITEMS.length - 1
+            const isLast = idx === destinations.items.length - 1
 
             return (
               <div

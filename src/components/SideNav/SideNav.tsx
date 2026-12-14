@@ -1,5 +1,5 @@
-import { SIDE_NAV_ITEMS } from '../../data/heroData'
 import type { SceneId } from '../../data/mediaSlots'
+import { useLanguage } from '../../i18n'
 import styles from './SideNav.module.css'
 
 export interface SideNavProps {
@@ -12,15 +12,17 @@ export interface SideNavProps {
  * Sus ítems aparecen uno por uno con efecto de sintonización de TV al cierre de la coreografía.
  */
 export function SideNav({ activeScene, onSelectScene }: SideNavProps) {
+  const { t } = useLanguage()
+  const items = t.sideNav.items
   const activeIndex = Math.max(
     0,
-    SIDE_NAV_ITEMS.findIndex((item) => item.id === activeScene),
+    items.findIndex((item) => item.id === activeScene),
   )
 
   return (
     <nav
       className={styles.sideNav}
-      aria-label="Navegación de secciones Red Sphere"
+      aria-label={t.sideNav.ariaLabel}
       data-hud="side-nav"
     >
       <div className={styles.track} data-hud="side-nav-track" aria-hidden="true">
@@ -28,13 +30,13 @@ export function SideNav({ activeScene, onSelectScene }: SideNavProps) {
           className={styles.activeBar}
           style={{
             '--active-index': activeIndex,
-            '--item-count': SIDE_NAV_ITEMS.length,
+            '--item-count': items.length,
           } as React.CSSProperties}
         />
       </div>
 
       <ul className={styles.list}>
-        {SIDE_NAV_ITEMS.map((item) => {
+        {items.map((item) => {
           const isActive = item.id === activeScene
           const prefix = isActive ? '// ' : (item.inactivePrefix ?? '')
 

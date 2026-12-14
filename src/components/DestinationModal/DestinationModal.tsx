@@ -8,6 +8,7 @@ import {
   createTypewriterTimeline,
 } from '../../animations/hudChoreography'
 import type { DestinationItem } from '../../data/heroData'
+import { useLanguage } from '../../i18n'
 import styles from './DestinationModal.module.css'
 
 gsap.registerPlugin(useGSAP)
@@ -60,6 +61,7 @@ function buildModalChamferPath(
  *   -> 3 párrafos P tipeados estilo teclado -> botón inferior para cerrar.
  */
 export function DestinationModal({ destination, onClose }: DestinationModalProps) {
+  const { t } = useLanguage()
   const overlayRef = useRef<HTMLDivElement | null>(null)
   const dialogRef = useRef<HTMLDivElement | null>(null)
   const isClosingRef = useRef(false)
@@ -430,7 +432,7 @@ export function DestinationModal({ destination, onClose }: DestinationModalProps
           {/* Botón inferior para cerrar el modal */}
           <div className={styles.footer} data-modal="close-wrap">
             <HudButton
-              label="CLOSE TERMINAL"
+              label={t.destinations.closeLabel}
               icon="reticle"
               onClick={handleAnimatedClose}
             />

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { useGSAP } from '@gsap/react'
 import { HudButton } from '../../components/HudButton'
@@ -9,7 +9,8 @@ import {
   createLostSignalFlickerTimeline,
   createTypewriterTimeline,
 } from '../../animations/hudChoreography'
-import { LORE_CONTENT, LORE_ITEMS, type LoreCardItem } from '../../data/loreData'
+import type { LoreCardItem } from '../../data/loreData'
+import { useLanguage } from '../../i18n'
 import styles from './LoreScene.module.css'
 
 gsap.registerPlugin(useGSAP)
@@ -60,9 +61,22 @@ export function LoreScene({
   onBackToLocations,
   onGoToAbout,
 }: LoreSceneProps) {
+  const { language, t } = useLanguage()
+  const lore = t.lore
   const sceneRef = useRef<HTMLElement | null>(null)
-  const [selectedLore, setSelectedLore] = useState<LoreCardItem | null>(null)
-  const fullHeadline = `${LORE_CONTENT.headlineTop} ${LORE_CONTENT.headlineAccent}`
+  const loreRef = useRef(lore)
+  const revealedLangRef = useRef<string | null>(null)
+  const entranceTlRef = useRef<gsap.core.Timeline | null>(null)
+  const [selectedLoreId, setSelectedLoreId] = useState<LoreCardItem['id'] | null>(null)
+  const fullHeadline = `${lore.headlineTop} ${lore.headlineAccent}`
+
+  useEffect(() => {
+    loreRef.current = lore
+  }, [lore])
+
+  const selectedLore = selectedLoreId
+    ? (lore.items.find((item) => item.id === selectedLoreId) ?? null)
+    : null
 
   // 1. Estado oculto inicial
   useGSAP(
@@ -95,6 +109,9 @@ export function LoreScene({
       const ctaItems = gsap.utils.toArray<HTMLElement>('[data-lore="cta-item"]', root)
       const cardSlots = gsap.utils.toArray<HTMLElement>('[data-lore="card-slot"]', root)
 
+      const currentLore = loreRef.current
+      revealedLangRef.current = language
+
       const prefersReducedMotion = window.matchMedia(
         '(prefers-reduced-motion: reduce)',
       ).matches
@@ -105,7 +122,7 @@ export function LoreScene({
           const live = cell.querySelector<HTMLElement>('[data-lore="h1-char-live"]')
           if (live) live.textContent = target
         })
-        if (pTextEl) pTextEl.textContent = LORE_CONTENT.description
+        if (pTextEl) pTextEl.textContent = currentLore.description
         gsap.set(
           [
             '[data-lore="h2"]',
@@ -119,6 +136,7 @@ export function LoreScene({
       }
 
       const tl = gsap.timeline()
+      entranceTlRef.current = tl
 
       // A. Bloque de texto izquierdo (misma coreografía aprobada del Hero)
       if (h2El) {
@@ -136,7 +154,7 @@ export function LoreScene({
 
       if (pTextEl) {
         tl.add(
-          createTypewriterTimeline(pTextEl, LORE_CONTENT.description, {
+          createTypewriterTimeline(pTextEl, currentLore.description, {
             duration: 1.55,
             caretEl: pCaretEl,
           }),
@@ -176,6 +194,44 @@ export function LoreScene({
     { scope: sceneRef, dependencies: [isRevealed] },
   )
 
+  // 2B. Sincronización en vivo al cambiar idioma desde el Footer
+  useEffect(() => {
+    const root = sceneRef.current
+    if (!root) return
+
+    if (!isRevealed) {
+      gsap.set('[data-lore="h1-char-live"]', { opacity: 0 })
+      return
+    }
+
+    if (revealedLangRef.current === null || revealedLangRef.current === language) return
+    revealedLangRef.current = language
+
+    entranceTlRef.current?.kill()
+    entranceTlRef.current = null
+
+    const h1Cells = gsap.utils.toArray<HTMLElement>('[data-lore="h1-char"]', root)
+    h1Cells.forEach((cell) => {
+      const target = cell.dataset.targetChar ?? ''
+      const live = cell.querySelector<HTMLElement>('[data-lore="h1-char-live"]')
+      if (live) {
+        live.textContent = target
+        gsap.set(live, { opacity: 1 })
+      }
+    })
+
+    const pTextEl = root.querySelector<HTMLElement>('[data-lore="p-text"]')
+    if (pTextEl) pTextEl.textContent = lore.description
+
+    gsap.set('[data-lore="p-caret"]', { opacity: 0 })
+    gsap.set(['[data-lore="h2"]', '[data-lore="cta-item"]', '[data-lore="card-slot"]'], {
+      autoAlpha: 1,
+      x: 0,
+      y: 0,
+      clearProps: 'filter',
+    })
+  }, [language, isRevealed, lore])
+
   // 3. Coreografía de salida al cambiar de sección
   useGSAP(
     () => {
@@ -214,7 +270,7 @@ export function LoreScene({
     <section
       ref={sceneRef}
       className={styles.scene}
-      aria-label="Sector 03 — Lore"
+      aria-label={lore.ariaLabel}
       data-scene="lore"
       data-scene-revealed={isRevealed ? 'true' : 'false'}
       data-scene-exiting={isExiting ? 'true' : 'false'}
@@ -223,23 +279,23 @@ export function LoreScene({
       <div className={styles.leftCol}>
         <div data-lore="copy-block">
           <h2 className={styles.eyebrow} data-lore="h2">
-            {LORE_CONTENT.eyebrow}
+            {lore.eyebrow}
           </h2>
 
           <h1 className={styles.headline} aria-label={fullHeadline}>
             <span className={styles.headlineLine}>
-              {renderAlphabetChars(LORE_CONTENT.headlineTop, 'lr1')}
+              {renderAlphabetChars(lore.headlineTop, 'lr1')}
             </span>
             <span className={styles.headlineAccent}>
-              {renderAlphabetChars(LORE_CONTENT.headlineAccent, 'lr2')}
+              {renderAlphabetChars(lore.headlineAccent, 'lr2')}
             </span>
           </h1>
 
           <div className={styles.descriptionWrap}>
             <p className={styles.descriptionGhost} aria-hidden="true">
-              {LORE_CONTENT.description}
+              {lore.description}
             </p>
-            <p className={styles.descriptionLive} aria-label={LORE_CONTENT.description}>
+            <p className={styles.descriptionLive} aria-label={lore.description}>
               <span data-lore="p-text" />
               <span className={styles.caret} data-lore="p-caret" aria-hidden="true" />
             </p>
@@ -249,7 +305,7 @@ export function LoreScene({
         <div className={styles.ctaGroup} data-lore="cta-group">
           <div className={styles.ctaItem} data-lore="cta-item">
             <HudButton
-              label={LORE_CONTENT.primaryCta}
+              label={lore.primaryCta}
               icon="reticle"
               showArrow
               onClick={onGoToAbout}
@@ -257,7 +313,7 @@ export function LoreScene({
           </div>
           <div className={styles.ctaItem} data-lore="cta-item">
             <HudButton
-              label={LORE_CONTENT.secondaryCta}
+              label={lore.secondaryCta}
               icon="reticle"
               showArrow
               onClick={onBackToLocations}
@@ -267,17 +323,17 @@ export function LoreScene({
       </div>
 
       {/* Columna derecha: 3 tarjetas apiladas entrando de derecha a izquierda */}
-      <div className={styles.cardsColumn} aria-label="Lore Archive Categories">
-        {LORE_ITEMS.map((item) => (
+      <div className={styles.cardsColumn} aria-label={lore.categoriesAria}>
+        {lore.items.map((item) => (
           <div key={item.id} className={styles.cardSlot} data-lore="card-slot">
-            <LoreCard item={item} onClick={(clicked) => setSelectedLore(clicked)} />
+            <LoreCard item={item} onClick={(clicked) => setSelectedLoreId(clicked.id)} />
           </div>
         ))}
       </div>
 
       <LoreModal
         item={isExiting ? null : selectedLore}
-        onClose={() => setSelectedLore(null)}
+        onClose={() => setSelectedLoreId(null)}
       />
     </section>
   )
