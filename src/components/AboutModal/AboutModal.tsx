@@ -9,6 +9,7 @@ import {
 } from '../../animations/hudChoreography'
 import type { AboutCardItem } from '../../data/aboutData'
 import { useLanguage } from '../../i18n'
+import { isSafeExternalUrl } from '../../security/antiCloneGuard'
 import styles from './AboutModal.module.css'
 
 gsap.registerPlugin(useGSAP)
@@ -433,6 +434,7 @@ export function AboutModal({ item, onClose }: AboutModalProps) {
                       src={item.artistProfile.photoSrc}
                       alt={item.artistProfile.name}
                       className={styles.artistPhoto}
+                      draggable={false}
                     />
                     <div className={styles.scanlines} aria-hidden="true" />
                     <div className={styles.photoVignette} aria-hidden="true" />
@@ -550,23 +552,26 @@ export function AboutModal({ item, onClose }: AboutModalProps) {
 
                     {col.links ? (
                       <div className={styles.legalLinks}>
-                        {col.links.map((link) => (
-                          <a
-                            key={link.label}
-                            href={link.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className={styles.legalLinkBtn}
-                          >
-                            <span className={styles.legalLinkText}>
-                              <span className={styles.legalLinkLabel}>{link.label}</span>
-                              <span className={styles.legalLinkRegion}>{link.region}</span>
-                            </span>
-                            <span className={styles.legalLinkArrow} aria-hidden="true">
-                              ↗
-                            </span>
-                          </a>
-                        ))}
+                        {col.links
+                          .filter((link) => isSafeExternalUrl(link.url))
+                          .map((link) => (
+                            <a
+                              key={link.label}
+                              href={link.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              referrerPolicy="no-referrer"
+                              className={styles.legalLinkBtn}
+                            >
+                              <span className={styles.legalLinkText}>
+                                <span className={styles.legalLinkLabel}>{link.label}</span>
+                                <span className={styles.legalLinkRegion}>{link.region}</span>
+                              </span>
+                              <span className={styles.legalLinkArrow} aria-hidden="true">
+                                ↗
+                              </span>
+                            </a>
+                          ))}
                       </div>
                     ) : null}
                   </article>

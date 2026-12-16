@@ -164,6 +164,7 @@ export function LocationTargetCard({
                 src={current.imageSrc}
                 alt={current.title}
                 className={styles.previewImage}
+                draggable={false}
               />
             ) : null}
             <div className={styles.scanlines} aria-hidden="true" />

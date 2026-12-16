@@ -5,6 +5,7 @@ import { useGSAP } from '@gsap/react'
 import { HudButton } from '../HudButton'
 import { createTvTuneTimeline } from '../../animations/hudChoreography'
 import { useLanguage } from '../../i18n'
+import { isValidYouTubeVideoId } from '../../security/antiCloneGuard'
 import styles from './TrailerModal.module.css'
 
 gsap.registerPlugin(useGSAP)
@@ -281,6 +282,9 @@ export function TrailerModal({
   if (!isOpen) return null
 
   const { width, height } = size
+  const safeYoutubeVideoId = isValidYouTubeVideoId(youtubeVideoId)
+    ? youtubeVideoId
+    : undefined
   const cut = Math.round(Math.min(24, Math.max(14, width * 0.028)))
   const { path: borderPath, perimeter } = buildModalChamferPath(width, height, 2, cut)
   const beamLength = Math.round(perimeter * 0.22)
@@ -354,7 +358,7 @@ export function TrailerModal({
           <div
             className={styles.playerStage}
             data-trailer="stage"
-            data-youtube-slot={youtubeVideoId ? 'ready' : 'standby'}
+            data-youtube-slot={safeYoutubeVideoId ? 'ready' : 'standby'}
           >
             <div className={styles.scanlines} aria-hidden="true" />
             <span className={`${styles.corner} ${styles.cornerTL}`} aria-hidden="true" />
@@ -362,7 +366,7 @@ export function TrailerModal({
             <span className={`${styles.corner} ${styles.cornerBL}`} aria-hidden="true" />
             <span className={`${styles.corner} ${styles.cornerBR}`} aria-hidden="true" />
 
-            {youtubeVideoId ? (
+            {safeYoutubeVideoId ? (
               <div id="youtube-trailer-player" className={styles.playerMount} />
             ) : (
               <div className={styles.standbySlot} aria-live="polite">

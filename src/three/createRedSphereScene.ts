@@ -154,7 +154,10 @@ export function createRedSphereScene(
     alpha: true,
     antialias: true,
     powerPreference: 'default',
+    preserveDrawingBuffer: false,
   })
+  const blockContextMenu = (e: MouseEvent) => e.preventDefault()
+  canvas.addEventListener('contextmenu', blockContextMenu)
   // Limita DPR a 1.5 para ahorrar ~44% de carga de fragmentos GPU sin perder nitidez visual
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5))
   renderer.setClearColor(0x000000, 0)
@@ -441,6 +444,7 @@ export function createRedSphereScene(
         window.cancelAnimationFrame(rafId)
       }
       disposables.forEach((item) => item.dispose())
+      canvas.removeEventListener('contextmenu', blockContextMenu)
       const gl = renderer.getContext()
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, 0)
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, 0)

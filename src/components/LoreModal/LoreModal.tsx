@@ -459,6 +459,7 @@ export function LoreModal({ item, onClose }: LoreModalProps) {
                           alt={char.name}
                           className={styles.portraitImage}
                           style={{ objectPosition: char.portraitPosition ?? 'center 18%' }}
+                          draggable={false}
                         />
                       ) : (
                         renderBiometricPlaceholder(char.id)
@@ -500,6 +501,7 @@ export function LoreModal({ item, onClose }: LoreModalProps) {
                       alt={item.title}
                       className={styles.articleImage}
                       style={{ objectPosition: item.headerPosition ?? 'center' }}
+                      draggable={false}
                     />
                     <div className={styles.portraitScanlines} aria-hidden="true" />
                     <div className={styles.portraitVignette} aria-hidden="true" />

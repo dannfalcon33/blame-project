@@ -380,6 +380,8 @@ export function SceneBackdrop({
           alt=""
           className={styles.media}
           decoding="async"
+          draggable={false}
+          onContextMenu={(e) => e.preventDefault()}
         />
       ) : null}
 
@@ -392,6 +394,10 @@ export function SceneBackdrop({
           playsInline
           preload="auto"
           poster={posterSrc}
+          controlsList="nodownload noplaybackrate noremoteplayback"
+          disablePictureInPicture
+          disableRemotePlayback
+          onContextMenu={(e) => e.preventDefault()}
         >
           <source src={introWebmSrc} type="video/webm" />
         </video>
@@ -408,6 +414,10 @@ export function SceneBackdrop({
           loop
           playsInline
           preload="metadata"
+          controlsList="nodownload noplaybackrate noremoteplayback"
+          disablePictureInPicture
+          disableRemotePlayback
+          onContextMenu={(e) => e.preventDefault()}
         >
           <source src={loopWebmSrc} type="video/webm" />
         </video>
@@ -425,6 +435,10 @@ export function SceneBackdrop({
           muted
           playsInline
           preload="auto"
+          controlsList="nodownload noplaybackrate noremoteplayback"
+          disablePictureInPicture
+          disableRemotePlayback
+          onContextMenu={(e) => e.preventDefault()}
         />
       ) : null}
     </div>

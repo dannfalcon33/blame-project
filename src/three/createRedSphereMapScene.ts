@@ -258,6 +258,7 @@ export function createRedSphereMapScene(
     alpha: true,
     antialias: true,
     powerPreference: 'default',
+    preserveDrawingBuffer: false,
   })
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5))
   renderer.setClearColor(0x000000, 0)

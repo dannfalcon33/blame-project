@@ -123,6 +123,7 @@ export function LoreCard({ item, onClick }: LoreCardProps) {
               alt={item.title}
               className={styles.thumbImage}
               decoding="async"
+              draggable={false}
             />
           ) : null}
         </div>

@@ -394,6 +394,7 @@ export function DestinationModal({ destination, onClose }: DestinationModalProps
                 src={destination.imageSrc}
                 alt={destination.title}
                 className={styles.headerImage}
+                draggable={false}
               />
             ) : null}
             <div className={styles.headerScanlines} aria-hidden="true" />

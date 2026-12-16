@@ -12,6 +12,9 @@ dist
 mockups
 reglas
 dist-ssr
+.env
+.env.*
+!.env.example
 *.local
 
 # Editor directories and files

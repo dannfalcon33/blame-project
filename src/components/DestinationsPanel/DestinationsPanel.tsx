@@ -254,6 +254,7 @@ export function DestinationsPanel({
                         className={styles.cardImage}
                         loading="eager"
                         decoding="async"
+                        draggable={false}
                       />
                     ) : (
                       <div className={styles.cardPlaceholder} aria-hidden="true">
